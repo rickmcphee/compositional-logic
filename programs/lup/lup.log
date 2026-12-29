@@ -4,4 +4,4 @@
 %
 % subseq, ordered, minimum and longer all come from the prelude.
 
-lupseq L S :- minimum longer (subseq $comp ordered) L S.
+lupseq = minimum longer (ordered . subseq)

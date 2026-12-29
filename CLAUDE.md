@@ -17,6 +17,8 @@ Run all four checks before saying work is done. CI runs the same ones.
 ## Layout
 
 - `src/logic/terms.py`: terms, unification, substitution
+- `src/logic/grammar.lark`: the syntax
+- `src/logic/layout.py`: where clauses end
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
 - `src/logic/engine.py`: resolution, goal selection, negation
 - `src/logic/loader.py`, `prelude.log`: the standard prelude and loading
@@ -25,7 +27,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 
 ## Invariants
 
-- No runtime dependencies. Python 3.12 or later.
+- Lark is the only runtime dependency allowed. Python 3.12 or later.
 - Never recurse over terms or proofs; use an explicit stack. Long lists and deep
   negation must not raise `RecursionError`.
 - Unification keeps the occurs check.
@@ -37,8 +39,16 @@ Run all four checks before saying work is done. CI runs the same ones.
 
 ## The language, briefly
 
-- Inputs first, output last; `R $comp S` is R then S.
-- Facts are written `head :- .`
+- Inputs first, output last.
+- `head :- goal, goal` is a rule. A fact is a bare head, `head`.
+- `f A = B`: `f A`, applied to any further arguments, is `B` applied to them.
+- Symbols, tightest first: `R*` `R+` (closure), `~R` (converse), `H:T`,
+  application and `R $op S` (`op R S`), `||` (side by side), `.` (composition),
+  `&` (and), `|` (or).
+- `R . S` runs S first, then R. `R $comp S` is R then S.
+- `[a,b]` is `a:b:nil` and `(a,b,c)` is `pair a (pair b c)`.
+- A clause starts in the first column; indented lines continue it. A final `.`
+  is optional. Do not put two clauses on a line: `f = g. h a.` is a composition.
 - `fair` is the default strategy. Check a new prelude predicate under both
   `fair` and `prolog`, and run it backwards.
 - Programs may not add clauses to a prelude predicate.
@@ -48,6 +58,10 @@ Run all four checks before saying work is done. CI runs the same ones.
 Every `.test` query has a comment describing it, a `?-` line and `%=` answers in
 order (`no` means no more). `%!` sets options. Verify each expected answer by
 reasoning about it, not by copying what the engine printed.
+
+Prefer the sugar (`=`, the symbols) to saving resolutions, unless the cost grows
+faster with input size or a query stops finishing. Say why in a comment on any
+clause kept in the long form.
 
 ## Working agreement
 

@@ -6,41 +6,40 @@
 
 %%%% Primitive parsers %%%%
 
-succeed V X V X :- .
-satisfy P (C:X) C X :- P C.
-literal C (C:X) C X :- .
+succeed V X V X
+satisfy P (C:X) C X :- P C
+literal C (C:X) C X
 
 
-%%%% Combinators %%%%
+%%%% Combinators.  P | Q, from the prelude, reads either P or Q. %%%%
 
-(P $or Q) X V Y :- P X V Y.
-(P $or Q) X V Y :- Q X V Y.
-(P $then Q) X (pair V W) Y :- P X V Z, Q Z W Y.
-(P $using F) X V Y :- P X W Y, F W V.
-(P $xthen Q) X V Y :- ((P $then Q) $using outr) X V Y.   % keep the right value
-(P $thenx Q) X V Y :- ((P $then Q) $using outl) X V Y.   % keep the left value
-many P X V Y :- ((some P) $or (succeed nil)) X V Y.      % zero or more
-some P X V Y :- ((P $then (many P)) $using cons) X V Y.  % one or more
+(P $then Q) X (V,W) Y :- P X V Z, Q Z W Y
+(P $using F) X V Y :- P X W Y, F W V
+P $xthen Q = P $then Q $using outr              % keep the right value
+P $thenx Q = P $then Q $using outl              % keep the left value
+many P = some P | succeed []                    % zero or more
+some P = P $then (many P) $using cons           % one or more
 
 
 %%%% A calculator:  expr ::= term (+|-) term | term
 %%%%                term ::= factor (*|/) factor | factor
 %%%%                factor ::= digits | ( expr )
 
-digit D :- member D "0123456789".
+digit D :- member D "0123456789"
 
-tonum X (num X) :- .
-toadd (pair X Y) (add X Y) :- .
-tosub (pair X Y) (sub X Y) :- .
-tomul (pair X Y) (mul X Y) :- .
-todiv (pair X Y) (div X Y) :- .
+tonum X (num X)
+toadd (X,Y) (add X Y)
+tosub (X,Y) (sub X Y)
+tomul (X,Y) (mul X Y)
+todiv (X,Y) (div X Y)
 
-expr X V Y :-
-  ((((term $then ((literal '+') $xthen term)) $using toadd) $or
-    ((term $then ((literal '-') $xthen term)) $using tosub)) $or term) X V Y.
-term X V Y :-
-  ((((factor $then ((literal '*') $xthen factor)) $using tomul) $or
-    ((factor $then ((literal '/') $xthen factor)) $using todiv)) $or factor) X V Y.
-factor X V Y :-
-  (((some (satisfy digit)) $using tonum) $or
-   ((literal '(') $xthen (expr $thenx (literal ')')))) X V Y.
+expr = term $then ((literal '+') $xthen term) $using toadd
+     | term $then ((literal '-') $xthen term) $using tosub
+     | term
+
+term = factor $then ((literal '*') $xthen factor) $using tomul
+     | factor $then ((literal '/') $xthen factor) $using todiv
+     | factor
+
+factor = (some (satisfy digit)) $using tonum
+       | (literal '(') $xthen (expr $thenx (literal ')'))

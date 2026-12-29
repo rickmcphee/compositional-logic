@@ -14,7 +14,7 @@ stack, so nothing here recurses.
 from collections import deque
 from dataclasses import dataclass
 
-from .terms import App, Const, Var, spine, substitute, unify, variables
+from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
 NOT = Const("not")
 
@@ -141,8 +141,17 @@ class Search:
                 (frame.frontier.appendleft if breadth else frame.frontier.append)(later)
 
             renamings += 1
-            clause_head, body = _rename(clauses[node.clause], renamings)
-            subst = unify(goal, clause_head)
+            entry = clauses[node.clause]
+            clause_head, body = _rename(entry, renamings)
+            target = goal
+            if entry[0].definition:
+                # The head takes its own arguments; the body takes the rest.
+                arity = len(spine(clause_head)[1])
+                if len(args) < arity:
+                    continue
+                target = app(head, *args[:arity])
+                body = (app(body[0], *args[arity:]),)
+            subst = unify(target, clause_head)
             if subst is None:
                 continue
             goals = body + rest if self.strategy == "prolog" else rest + body

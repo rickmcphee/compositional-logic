@@ -1,38 +1,26 @@
 """Parser for `.log` programs and queries.
 
-Follows the original grammar (logpar.mly), with ``(A,B)`` added as a way of
-writing ``pair A B``.  Nesting is tracked on an explicit stack.
+The syntax is ``grammar.lark``; this module builds a term for each of its rules
+while Lark parses, so no tree is built and nothing recurses over the input.
 """
 
-import re
 from dataclasses import dataclass
+from pathlib import Path
 
+from lark import Lark, Transformer, v_args
+from lark.exceptions import UnexpectedCharacters, UnexpectedInput
+
+from .layout import Layout, ParseError
 from .terms import App, Const, Var, app, spine
 
-TOKEN = re.compile(
-    r"""(?P<skip>[ \t\r]+|%[^\n]*)
-      | (?P<newline>\n)
-      | (?P<var>[A-Z][A-Za-z0-9_]*)
-      | (?P<name>[a-z][A-Za-z0-9_!]*)
-      | (?P<number>[0-9]+)
-      | (?P<string>"[^"\n]*")
-      | (?P<char>'[^\n]')
-      | (?P<punct>:-|\?-|\#|\$|:|\.|,|\(|\))
-    """,
-    re.VERBOSE,
-)
-
-
-class ParseError(Exception):
-    def __init__(self, line, message):
-        super().__init__(f"line {line}: {message}")
-        self.line = line
+GRAMMAR = Path(__file__).with_name("grammar.lark")
 
 
 @dataclass(frozen=True, slots=True)
 class Clause:
     head: object
     body: tuple
+    definition: bool = False  # ``head = body``, whose body is the one term
 
 
 def number(n):
@@ -46,163 +34,147 @@ def cons(head, tail):
     return app(Const("cons"), head, tail)
 
 
-def string(text):
+def linked(items):
+    """The list of ``items``, as ``cons`` cells ending in ``nil``."""
     term = Const("nil")
-    for char in reversed(text):
-        term = cons(Const(char), term)
+    for item in reversed(items):
+        term = cons(item, term)
     return term
 
 
-class _Tokens:
-    def __init__(self, text):
-        self.items = []
-        line, position = 1, 0
-        while position < len(text):
-            match = TOKEN.match(text, position)
-            if not match:
-                raise ParseError(line, f"unexpected {text[position]!r}")
-            kind = match.lastgroup
-            if kind == "newline":
-                line += 1
-            elif kind != "skip":
-                value = match.group()
-                self.items.append((value if kind == "punct" else kind, value, line))
-            position = match.end()
-        self.items.append(("end", "end of input", line))
-        self.index = 0
-
-    @property
-    def kind(self):
-        return self.items[self.index][0]
-
-    def next(self):
-        item = self.items[self.index]
-        if item[0] != "end":
-            self.index += 1
-        return item
-
-    def fail(self, message):
-        _, value, line = self.items[self.index]
-        raise ParseError(line, f"{message}, found {value!r}")
-
-    def expect(self, kind):
-        if self.kind != kind:
-            self.fail(f"expected {kind!r}")
-        return self.next()
+def operator(token):
+    """The predicate that ``$name`` stands for."""
+    return Const(token[1:].strip())
 
 
-class _Group:
-    """The term being built at one level of parentheses."""
-
-    def __init__(self):
-        self.operands = []  # head of the application, then its arguments
-        self.heads = []  # pending left sides of ':'
-        self.operator = None  # pending '$op'
-        self.first = None  # first half of '(A,B)'
-
-    def finish(self, tokens):
-        if self.operator and not self.heads:
-            # "(R $op)" is the partial application "op R".
-            self.operands = [App(Const(self.operator), self.operands.pop())]
-            self.operator = None
-        if not self.operands or self.heads or self.operator:
-            tokens.fail("expected a term")
-        term = app(*self.operands)
-        return term if self.first is None else app(Const("pair"), self.first, term)
+def clause(end, head, body=(), definition=False):
+    predicate = spine(head)[0]
+    if not isinstance(predicate, Const) or predicate.name == "not":
+        raise ParseError(end.value, "a clause head must start with a predicate name")
+    return Clause(head, body, definition)
 
 
-def _term(tokens):
-    groups = [_Group()]
-    while True:
-        group = groups[-1]
-        kind = tokens.kind
-        if kind == "(":
-            tokens.next()
-            groups.append(_Group())
-            continue
-        if kind in ("var", "name", "number", "string", "char"):
-            value = tokens.next()[1]
-            if kind == "var":
-                atom = Var(value)
-            elif kind == "name":
-                atom = Const(value)
-            elif kind == "number":
-                atom = number(int(value))
-            elif kind == "string":
-                atom = string(value[1:-1])
-            else:
-                atom = Const(value[1])
-        elif kind == ")" and len(groups) > 1:
-            atom = group.finish(tokens)
-            tokens.next()
-            groups.pop()
-            group = groups[-1]
-        elif kind == "," and len(groups) > 1 and group.first is None:
-            group.first = group.finish(tokens)
-            group.operands = []
-            tokens.next()
-            continue
-        elif kind == "$":
-            if len(group.operands) != 1 or group.operator or group.heads:
-                tokens.fail("'$' must follow the first term of an application")
-            tokens.next()
-            group.operator = tokens.expect("name")[1]
-            continue
-        elif len(groups) == 1:
-            return group.finish(tokens)
-        else:
-            tokens.fail("expected ')'")
-
-        if tokens.kind == ":":
-            tokens.next()
-            group.heads.append(atom)
-            continue
-        while group.heads:
-            atom = cons(group.heads.pop(), atom)
-        if group.operator:
-            atom = app(Const(group.operator), group.operands.pop(), atom)
-            group.operator = None
-        group.operands.append(atom)
+def apply_to_children(name):
+    """A rule that means ``name`` applied to its parts."""
+    return lambda self, *parts: app(Const(name), *parts)
 
 
-def _goals(tokens):
-    if tokens.kind == ".":
-        tokens.next()
-        return ()
-    goals = [_term(tokens)]
-    while tokens.kind == ",":
-        tokens.next()
-        goals.append(_term(tokens))
-    tokens.expect(".")
-    return tuple(goals)
+@v_args(inline=True)
+class Builder(Transformer):
+    def program(self, *clauses):
+        return list(clauses)
+
+    def query(self, goals, end=None):
+        return list(goals)
+
+    def fact(self, head, end):
+        return clause(end, head)
+
+    def rule(self, head, goals, end):
+        return clause(end, head, goals)
+
+    def definition(self, head, body, end):
+        return clause(end, head, (body,), definition=True)
+
+    def goals(self, *goals):
+        return goals
+
+    def terms(self, *terms):
+        return terms
+
+    cup = apply_to_children("cup")
+    cap = apply_to_children("cap")
+    par = apply_to_children("par")
+    cons = apply_to_children("cons")
+    conv = apply_to_children("conv")
+    star = apply_to_children("star")
+    closure = apply_to_children("closure")
+
+    def after(self, second, first):
+        return app(Const("comp"), first, second)
+
+    def app(self, function, argument):
+        return App(function, argument)
+
+    def op(self, left, name, right):
+        return app(operator(name), left, right)
+
+    def section(self, left, name):
+        return App(operator(name), left)
+
+    def var(self, token):
+        return Var(str(token))
+
+    def name(self, token):
+        return Const(str(token))
+
+    def number(self, token):
+        return number(int(token))
+
+    def string(self, token):
+        return linked([Const(char) for char in token[1:-1]])
+
+    def char(self, token):
+        return Const(token[1])
+
+    def pair(self, *parts):
+        *firsts, term = parts
+        for first in reversed(firsts):
+            term = app(Const("pair"), first, term)
+        return term
+
+    def list(self, items=()):
+        return linked(items)
+
+
+def build(start):
+    """The parser for ``start``, with its own layout rule."""
+    return Lark.open(
+        GRAMMAR,
+        parser="lalr",
+        lexer="basic",
+        start=start,
+        postlex=Layout(query=start == "query"),
+        transformer=Builder(),
+    )
+
+
+PROGRAM, QUERY = build("program"), build("query")
+
+
+BRACKET = "put an operator expression in parentheses"
+EQUATE = "only a clause can define, so write `id X Y` for a goal"
+ADVICE = {
+    "DOT": BRACKET + ", and one clause to a line",
+    **dict.fromkeys(("AMPERSAND", "VBAR", "PARALLEL", "OP"), BRACKET),
+    **dict.fromkeys(("EQUAL", "="), EQUATE),  # a query's grammar has no EQUAL token
+}
+
+
+def explain(error, query):
+    """What is wrong, in the writer's terms."""
+    if isinstance(error, UnexpectedCharacters):
+        kind = found = error.char
+    else:
+        kind, found = error.token.type, error.token.value
+    if kind in ("END", "$END"):
+        remedy = "finish the goal" if query else "indent the next line to continue"
+        return f"this ends too soon; {remedy}, or close a bracket"
+    advice = ADVICE.get(kind)
+    return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
+
+
+def parse(parser, text):
+    try:
+        return parser.parse(text)
+    except UnexpectedInput as error:
+        raise ParseError(error.line, explain(error, parser is QUERY)) from error
 
 
 def parse_program(text):
-    tokens = _Tokens(text)
-    clauses = []
-    while tokens.kind != "end":
-        line = tokens.items[tokens.index][2]
-        head = _term(tokens)
-        predicate = spine(head)[0]
-        if not isinstance(predicate, Const) or predicate.name == "not":
-            raise ParseError(line, "a clause head must start with a predicate name")
-        tokens.expect(":-")
-        clauses.append(Clause(head, _goals(tokens)))
-    return clauses
+    return parse(PROGRAM, text)
 
 
 def parse_query(text):
     """Goals of a query; the ``# :-`` or ``?-`` prefix and final '.' are optional."""
-    text = text.strip()
-    if not text.endswith("."):
-        text += " ."
-    tokens = _Tokens(text)
-    if tokens.kind == "#":
-        tokens.next()
-        tokens.expect(":-")
-    elif tokens.kind == "?-":
-        tokens.next()
-    goals = _goals(tokens)
-    if tokens.kind != "end":
-        tokens.fail("unexpected input after the query")
-    return list(goals)
+    return parse(QUERY, text)

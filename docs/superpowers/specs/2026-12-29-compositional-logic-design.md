@@ -42,8 +42,11 @@ Revive the compositional logic language from *Compositional Logic Programming* (
 
 ## Language
 
+The [syntax design](2026-12-29-syntax-design.md) defines the syntax in full:
+definitions with `=`, combinator symbols, lists, tuples and layout.
+
 - Curried terms: constant, variable, application.
-- Clauses `head :- body.`, with facts written `head :- .`; `%` comments.
+- Rules `head :- body`, facts `head`, definitions `head = term`; `%` comments.
 - `X $op Y` means `op X Y`. `H:T` is a right-associative list cell.
 - Numbers are Peano terms. `"abc"` is a list of characters. `'a'` is a character.
 - Queries may start `# :-` or `?-`.
@@ -59,12 +62,12 @@ and answers the test suite checks.
 
 ## Structure
 
-Python 3.12 or later, no runtime dependencies, `pytest` for tests.
+Python 3.12 or later, [Lark](https://github.com/lark-parser/lark) as the only runtime dependency, `pytest` for tests.
 
 | Part | Does |
 |---|---|
 | `terms` | Terms, substitutions, renaming, unification **with** occurs check |
-| `parser` | Hand-written parser for the syntax above |
+| `parser` | Lark parser for `grammar.lark`, with `layout` marking where clauses end |
 | `database` | Clauses grouped by predicate name |
 | `engine` | Resolution using its own stack or queue, never recursion on the proof |
 | `select` | Which subgoal next: leftmost, breadth-first fair, prioritised |
@@ -85,10 +88,10 @@ Python 3.12 or later, no runtime dependencies, `pytest` for tests.
 ## Using it
 
 ```
-logic programs/misc.log --strategy fair
-# :- append X Y (1:2:nil).
-X = nil
-Y = 1:2:nil ?
+logic --strategy fair
+# :- append X Y [1,2]
+X = []
+Y = [1,2] ?
 ```
 
 Enter shows the next answer and `.` stops, as in the original.
@@ -101,7 +104,7 @@ Enter shows the next answer and `.` stops, as in the original.
 
 ## Testing
 
-- **Stated answers from the thesis:** the calculator parser and pretty-printer (section 1.1), and the longest-up-sequence query, which gives `2:3:5:6:7:nil`.
+- **Stated answers from the thesis:** the calculator parser and pretty-printer (section 1.1), and the longest-up-sequence query, which gives `[2,3,5,6,7]`.
 - **Program queries:** every answer in `programs/*/*.test`.
 - **Termination:** queries that loop in Prolog mode finish in fair mode.
 - **Resolution counts:** compared with the shape of the chapter 6 graphs.
