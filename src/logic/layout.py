@@ -40,18 +40,23 @@ class Layout:
 
     def process(self, stream):
         start, previous, depth = None, None, 0
+        program = not self.query
         for token, following in pairwise(chain(stream, [None])):
-            if not self.query:
+            if program:
                 check_place(token, previous, depth)
             start = start or token.line
             depth += (token.type in OPENING) - (token.type in CLOSING)
-            line_end = following is None or (not self.query and following.line > token.line)
+            line_end = following is None or (program and following.line > token.line)
+            next_clause = program and (following is None or following.column == 1)
             dot = token.type == "DOT" and line_end
             if not dot:
                 yield token
-            if dot or (not self.query and (following is None or following.column == 1)):
+            if dot or next_clause:
                 if token.type == "IF":
                     raise ParseError(token.line, "the body after ':-' must be indented")
+                if token.type == "OP":
+                    advice = f"indent the rest of the clause after '{token.value}'"
+                    raise ParseError(token.line, advice + ", or end it with '.'")
                 yield Token("END", start, line=token.line)
                 start, previous, depth = None, None, 0
             else:

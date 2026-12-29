@@ -47,6 +47,10 @@ def test_continuations(written, plain):
     assert read(written) == read(plain)
 
 
+def test_a_dot_closes_a_section():
+    assert read("f = g $h.\ni a") == read("f = g $h.\ni a.")
+
+
 def test_quoted_dot_and_percent():
     clauses = read("p '.'\nq '%'")
     assert clauses == read("p '.'.\nq '%'.")
@@ -62,6 +66,9 @@ def test_quoted_dot_and_percent():
         ("f = g .\n  h", 2, "nothing to continue"),
         ("p X :-\nq X", 1, "must be indented"),
         ("p X :-", 1, "must be indented"),
+        ("f = g $h\ni a", 1, r"after '\$h'"),
+        ("p X :- q $r\ns a", 1, r"after '\$r'"),
+        ("f = g $h", 1, r"after '\$h'"),
         ("p (a\nq b", 1, "ends too soon"),
         ("p X :- q X,\nr X", 1, "ends too soon"),
     ],
