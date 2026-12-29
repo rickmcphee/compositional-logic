@@ -92,9 +92,7 @@ member A (B:X) :- member A X
 select A (A:X) X                                % take one A out of a list
 select A (B:X) (B:Y) :- select A X Y
 
-% Not  perm = samelength & permute,  which more than doubles the
-% resolutions of  ordered . perm.
-perm X Y :- samelength X Y, permute X Y
+perm = samelength & permute
 permute [] []
 permute (A:X) Y :- permute X Z, select A Y Z
 
