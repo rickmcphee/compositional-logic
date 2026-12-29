@@ -6,141 +6,145 @@
 %     run in either direction.
 %   * A "relation" R is a predicate used as  R A B.  Combinators take and
 %     build relations, so a two-input operation takes a pair:
-%     uncurry add (pair 1 2) N.
-%   * Composition reads forwards:  R $comp S  is R, then S.
+%     uncurry add (1,2) N.
+%   * Composition reads backwards, like functions:  R . S  runs S first,
+%     then R.  It is short for  comp S R.
+%   * f = g  defines f as g, whatever arguments follow.
 
 
 %%%% 1. Primitives %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-id X X :- .                                     % identity (and equality)
+id X X                                          % identity (and equality)
 
 
 %%%% 2. Pairs %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-outl (pair A B) A :- .                          % left part
-outr (pair A B) B :- .                          % right part
-swap (pair A B) (pair B A) :- .
-fork A (pair A A) :- .                          % duplicate
-lsh (pair (pair A B) C) (pair A (pair B C)) :- .
-rsh (pair A (pair B C)) (pair (pair A B) C) :- .
+outl (A,B) A                                    % left part
+outr (A,B) B                                    % right part
+swap (A,B) (B,A)
+fork A (A,A)                                    % duplicate
+lsh ((A,B),C) (A,B,C)                           % (A,B,C) is (A,(B,C))
+rsh (A,B,C) ((A,B),C)
 
 
 %%%% 3. Natural numbers (0, 1, 2, ... are s (s ... z)) %%%%%%%%%%%%%%%%%%%%%%
 
-succ N (s N) :- .
+succ N (s N)
 
-leq z N :- .                                    % M <= N
-leq (s M) (s N) :- leq M N.
-lt M N :- leq (s M) N.
-geq M N :- leq N M.
-gt M N :- lt N M.
+leq z N                                         % M <= N
+leq (s M) (s N) :- leq M N
+lt M = leq (s M)
+geq = ~leq
+gt = ~lt
 
-add z N N :- .                                  % M + N = K
-add (s M) N (s K) :- add M N K.
-minus M N K :- add N K M.                       % M - N = K
+add z N N                                       % M + N = K
+add (s M) N (s K) :- add M N K
+minus M N K :- add N K M                        % M - N = K
 
-mul z N z :- .                                  % M * N = K
-mul (s M) N K :- mul M N L, add N L K.
+mul z N z                                       % M * N = K
+mul (s M) N K :- mul M N L, add N L K
 
-min M N M :- leq M N.
-min M N N :- lt N M.
-max M N N :- leq M N.
-max M N M :- lt N M.
+min M N M :- leq M N
+min M N N :- lt N M
+max M N N :- leq M N
+max M N M :- lt N M
 
 
 %%%% 4. Relational combinators %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-conv R A B :- R B A.                            % converse
-(R $comp S) A C :- R A B, S B C.                % R then S
-(R $cup S) A B :- R A B.                        % union
-(R $cup S) A B :- S A B.
-(R $cap S) A B :- R A B, S A B.                 % intersection
-(R $par S) (pair A C) (pair B D) :- R A B, S C D.   % side by side
-(split R S) A (pair B C) :- R A B, S A C.       % same input to both
-fst R A B :- (R $par id) A B.                   % R on the left part
-snd R A B :- (id $par R) A B.                   % R on the right part
-curry R A B C :- R (pair A B) C.
-uncurry R (pair A B) C :- R A B C.
-neg R A B :- not (R A B).                       % complement (A, B known)
+conv R A B :- R B A                             % ~R      converse
+comp S R A C :- S A B, R B C                    % R . S   S, then R
+R $cup S = R                                    % R | S   union
+R $cup S = S
+(R $cap S) A B :- R A B, S A B                  % R & S   intersection
+(R $par S) (A,C) (B,D) :- R A B, S C D          % R || S  side by side
+split R S = R || S . fork                       % same input to both
+fst R = R || id                                 % R on the left part
+snd R = id || R                                 % R on the right part
+curry R A B = R (A,B)
+uncurry R (A,B) = R A B
+neg R A B :- not (R A B)                        % complement (A, B known)
 
-star R A A :- .                                 % R any number of times
-star R A C :- R A B, star R B C.
-closure R A B :- (R $comp (star R)) A B.        % R one or more times
+star R = id                                     % R*      any number of times
+star R = star R . R
+closure R = star R . R                          % R+      one or more times
 
 
 %%%% 5. Lists %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-cons (pair H T) (H:T) :- .
-wrap A (A:nil) :- .                             % one-element list
+cons (H,T) (H:T)
+wrap A [A]                                      % one-element list
 
-append nil Y Y :- .
-append (A:X) Y (A:Z) :- append X Y Z.
+append [] Y Y
+append (A:X) Y (A:Z) :- append X Y Z
 
-length nil z :- .
-length (A:X) (s N) :- length X N.
-samelength nil nil :- .
-samelength (A:X) (B:Y) :- samelength X Y.
+length [] z
+length (A:X) (s N) :- length X N
+samelength [] []
+samelength (A:X) (B:Y) :- samelength X Y
 
-reverse X Y :- samelength X Y, revonto X nil Y.
-revonto nil Y Y :- .                            % reverse X in front of Y
-revonto (A:X) Y Z :- revonto X (A:Y) Z.
+reverse X Y :- samelength X Y, revonto X [] Y
+revonto [] Y Y                                  % reverse X in front of Y
+revonto (A:X) Y = revonto X (A:Y)
 
-member A (A:X) :- .
-member A (B:X) :- member A X.
-select A (A:X) X :- .                           % take one A out of a list
-select A (B:X) (B:Y) :- select A X Y.
+member A (A:X)
+member A (B:X) :- member A X
+select A (A:X) X                                % take one A out of a list
+select A (B:X) (B:Y) :- select A X Y
 
-perm X Y :- samelength X Y, permute X Y.
-permute nil nil :- .
-permute (A:X) Y :- permute X Z, select A Y Z.
+% Not  perm = samelength & permute,  which more than doubles the
+% resolutions of  ordered . perm.
+perm X Y :- samelength X Y, permute X Y
+permute [] []
+permute (A:X) Y :- permute X Z, select A Y Z
 
-prefix P L :- append P S L.
-suffix S L :- append P S L.
+prefix P L :- append P S L
+suffix = append P                               % after some P
 
-subseq nil nil :- .                             % S keeps some of L, in order
-subseq (A:L) (A:S) :- subseq L S.
-subseq (A:L) S :- subseq L S.
+subseq [] []                                    % S keeps some of L, in order
+subseq (A:L) (A:S) :- subseq L S
+subseq (A:L) = subseq L
 
-take z X nil :- .                               % first N elements
-take (s N) nil nil :- .
-take (s N) (A:X) (A:Y) :- take N X Y.
-drop z X X :- .                                 % all but the first N
-drop (s N) nil nil :- .
-drop (s N) (A:X) Y :- drop N X Y.
+take z X []                                     % first N elements
+take (s N) [] []
+take (s N) (A:X) (A:Y) :- take N X Y
+drop z X X                                      % all but the first N
+drop (s N) [] []
+drop (s N) (A:X) = drop N X
 
 
 %%%% 6. Higher-order list relations %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-map R nil nil :- .
-map R (A:X) (B:Y) :- R A B, map R X Y.
+map R [] []
+map R (A:X) (B:Y) :- R A B, map R X Y
 
-zipWith R nil nil nil :- .
-zipWith R (A:X) (B:Y) (C:Z) :- R A B C, zipWith R X Y Z.
-zip X Y Z :- zipWith (curry id) X Y Z.          % list of pairs
+zipWith R [] [] []
+zipWith R (A:X) (B:Y) (C:Z) :- R A B C, zipWith R X Y Z
+zip = zipWith (curry id)                        % list of pairs
 
-filter P nil nil :- .                           % elements must be known
-filter P (A:X) (A:Y) :- P A, filter P X Y.
-filter P (A:X) Y :- not (P A), filter P X Y.
+filter P [] []                                  % elements must be known
+filter P (A:X) (A:Y) :- P A, filter P X Y
+filter P (A:X) Y :- not (P A), filter P X Y
 
-foldr R C nil C :- .                            % R (pair element result)
-foldr R C (A:X) D :- foldr R C X B, R (pair A B) D.
-foldl R C nil C :- .                            % R (pair result element)
-foldl R C (A:X) D :- R (pair C A) B, foldl R B X D.
+foldr R C [] C                                  % R (element,result) result
+foldr R C (A:X) D :- foldr R C X B, R (A,B) D
+foldl R C [] C                                  % R (result,element) result
+foldl R C (A:X) D :- R (C,A) B, foldl R B X D
 
-concat Xs Y :- foldr (uncurry append) nil Xs Y.
+concat = foldr (uncurry append) []
 
 
 %%%% 7. Specification: order and optimisation %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-sorted nil :- .
-sorted (A:nil) :- .
-sorted (A:B:X) :- leq A B, sorted (B:X).
-ordered L L :- sorted L.                        % identity on sorted lists
+sorted []
+sorted [A]
+sorted (A:B:X) :- leq A B, sorted (B:X)
+ordered L L :- sorted L                         % identity on sorted lists
 
 % minimum R S A B: B is a result of S from A, and R B C holds for every
 % result C.  R reads "is at least as good as".  A must be known.
-minimum R S A B :- S A B, not (beaten R S A B).
-beaten R S A B :- S A C, not (R B C).
+minimum R S = S & neg (beaten R S)
+beaten R S = ~(neg R) . S                       % some result C, not R B C
 
-shorter X Y :- length X M, length Y N, leq M N.
-longer X Y :- shorter Y X.
+shorter = ~length . leq . length
+longer = ~shorter

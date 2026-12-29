@@ -1,33 +1,33 @@
 % Sorting, from specification to algorithm.
 
 % The specification: a sorted list is a permutation that is in order.
-permsort X Y :- (perm $comp ordered) X Y.
+permsort = ordered . perm
 
 % Insertion sort.
-insert (pair A nil) (A:nil) :- .
-insert (pair A (B:X)) (A:B:X) :- leq A B.
-insert (pair A (B:X)) (B:Y) :- lt B A, insert (pair A X) Y.
-isort X Y :- foldr insert nil X Y.
+insert (A,[]) [A]
+insert (A,B:X) (A:B:X) :- leq A B
+insert (A,B:X) (B:Y) :- lt B A, insert (A,X) Y
+isort = foldr insert []
 
 % Quicksort.
-qsort nil nil :- .
+qsort [] []
 qsort (A:X) Y :-
-  partition A X Small Big, qsort Small S, qsort Big B, append S (A:B) Y.
+  partition A X Small Big, qsort Small S, qsort Big B, append S (A:B) Y
 
-partition P nil nil nil :- .
-partition P (A:X) (A:S) B :- lt A P, partition P X S B.
-partition P (A:X) S (A:B) :- geq A P, partition P X S B.
+partition P [] [] []
+partition P (A:X) (A:S) B :- lt A P, partition P X S B
+partition P (A:X) S (A:B) :- geq A P, partition P X S B
 
 % Merge sort.
-msort nil nil :- .
-msort (A:nil) (A:nil) :- .
+msort [] []
+msort [A] [A]
 msort (A:B:X) Y :-
-  halve (A:B:X) L R, msort L SL, msort R SR, merge SL SR Y.
+  halve (A:B:X) L R, msort L SL, msort R SR, merge SL SR Y
 
-halve nil nil nil :- .
-halve (A:X) (A:L) R :- halve X R L.
+halve [] [] []
+halve (A:X) (A:L) R :- halve X R L
 
-merge nil (B:Y) (B:Y) :- .
-merge X nil X :- .
-merge (A:X) (B:Y) (A:Z) :- leq A B, merge X (B:Y) Z.
-merge (A:X) (B:Y) (B:Z) :- lt B A, merge (A:X) Y Z.
+merge [] (B:Y) (B:Y)
+merge X [] X
+merge (A:X) (B:Y) (A:Z) :- leq A B, merge X (B:Y) Z
+merge (A:X) (B:Y) (B:Z) :- lt B A, merge (A:X) Y Z

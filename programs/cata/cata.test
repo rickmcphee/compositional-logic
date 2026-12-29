@@ -2,17 +2,17 @@
 % inr (inr (inl unit)) is the number two.
 
 % Read a tagged numeral.
-?- natural (inr (inr (inl unit))) N.
+?- natural (inr (inr (inl unit))) N
 %= N = 2
 
 % The same shape, a different algebra: double it.
-?- double (inr (inr (inl unit))) N.
+?- double (inr (inr (inl unit))) N
 %= N = 4
 
 % Sum a tagged list holding 1 and 2.
-?- sumlist (inr (1,inr (2,inl unit))) N.
+?- sumlist (inr (1,inr (2,inl unit))) N
 %= N = 3
 
 % Run a fold backwards: which numeral reads as 2?
-?- natural X 2.
+?- natural X 2
 %= X = inr (inr (inl unit))

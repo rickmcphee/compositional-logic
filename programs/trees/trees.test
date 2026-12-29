@@ -1,22 +1,22 @@
 % Tree queries.  Start with:  logic programs/trees/trees.log
 
 % Read off the tips.
-?- frontier (bin (tip 1) (bin (tip 2) (tip 3))) L.
+?- frontier (bin (tip 1) (bin (tip 2) (tip 3))) L
 %= L = [1,2,3]
 %= no
 
 % Backwards: every tree with these tips.
-?- frontier T [1,2,3].
+?- frontier T [1,2,3]
 %= T = bin (tip 1) (bin (tip 2) (tip 3))
 %= T = bin (bin (tip 1) (tip 2)) (tip 3)
 %= no
 
 % Mirror a tree.
-?- mirror (bin (tip 1) (tip 2)) M.
+?- mirror (bin (tip 1) (tip 2)) M
 %= M = bin (tip 2) (tip 1)
 %= no
 
 % Height.
-?- height (bin (tip 1) (bin (tip 2) (tip 3))) N.
+?- height (bin (tip 1) (bin (tip 2) (tip 3))) N
 %= N = 2
 %= no
