@@ -10,7 +10,7 @@
 %= N = 4
 
 % Sum a tagged list holding 1 and 2.
-?- sumlist (inr (pair 1 (inr (pair 2 (inl unit))))) N.
+?- sumlist (inr (1,inr (2,inl unit))) N.
 %= N = 3
 
 % Run a fold backwards: which numeral reads as 2?

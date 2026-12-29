@@ -23,25 +23,25 @@
 %= M = 2
 
 % Append run backwards: every way to cut a list in two.
-?- append X Y (1:2:nil).
-%= X = nil, Y = 1:2:nil
-%= X = 1:nil, Y = 2:nil
-%= X = 1:2:nil, Y = nil
+?- append X Y [1,2].
+%= X = [], Y = [1,2]
+%= X = [1], Y = [2]
+%= X = [1,2], Y = []
 %= no
 
 % Reverse works in both directions and stops.
-?- reverse X (1:2:3:nil).
-%= X = 3:2:1:nil
+?- reverse X [1,2,3].
+%= X = [3,2,1]
 %= no
 
 % map applies a relation to every element...
-?- map succ (1:2:3:nil) Y.
-%= Y = 2:3:4:nil
+?- map succ [1,2,3] Y.
+%= Y = [2,3,4]
 %= no
 
 % ...and undoes it just as easily.
-?- map succ X (2:3:nil).
-%= X = 1:2:nil
+?- map succ X [2,3].
+%= X = [1,2]
 %= no
 
 % conv turns a relation round: predecessor is the converse of successor.
@@ -55,13 +55,13 @@
 %= no
 
 % Folding a list with addition.
-?- foldr (uncurry add) 0 (1:2:3:nil) N.
+?- foldr (uncurry add) 0 [1,2,3] N.
 %= N = 6
 %= no
 
 % filter keeps the elements that satisfy a property.
-?- filter (leq 2) (1:2:3:nil) Y.
-%= Y = 2:3:nil
+?- filter (leq 2) [1,2,3] Y.
+%= Y = [2,3]
 %= no
 
 % closure: everything reachable from 1 in successor steps, up to 3.

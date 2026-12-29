@@ -2,7 +2,7 @@
 
 from .terms import App, Const, Var, spine
 
-ZERO, SUCC, CONS = Const("z"), Const("s"), Const("cons")
+ZERO, SUCC, NIL, CONS, PAIR = map(Const, ("z", "s", "nil", "cons", "pair"))
 
 
 def _peano(term):
@@ -13,16 +13,34 @@ def _peano(term):
     return count, term
 
 
+def _unchain(term, cell):
+    """``cell a (cell b t)`` -> ([a, b], t)."""
+    items = []
+    while isinstance(term, App) and isinstance(term.fun, App) and term.fun.fun == cell:
+        items.append(term.fun.arg)
+        term = term.arg
+    return items, term
+
+
+def _join(separator, terms, nested):
+    """The work items that print ``terms`` with ``separator`` between them."""
+    parts = []
+    for term in terms:
+        parts += [separator, (term, nested)]
+    return parts[1:]
+
+
 def show(term):
     out = []
-    # Work items are literal strings or (term, position) pairs.
-    stack = [(term, "top")]
+    # Work items are literal strings or (term, nested) pairs.  A nested
+    # application or open list needs parentheses.
+    stack = [(term, False)]
     while stack:
         item = stack.pop()
         if isinstance(item, str):
             out.append(item)
             continue
-        term, position = item
+        term, nested = item
         count, base = _peano(term)
         if base == ZERO:
             out.append(str(count))
@@ -30,7 +48,10 @@ def show(term):
         if count:
             out.append(f"({count}+")
             stack.append(")")
-            stack.append((base, "arg"))
+            stack.append((base, True))
+            continue
+        if term == NIL:
+            out.append("[]")
             continue
         if isinstance(term, Var):
             out.append(f"_{term.name}{term.id}" if term.id else term.name)
@@ -38,16 +59,19 @@ def show(term):
         if isinstance(term, Const):
             out.append(term.name)
             continue
-        head, args = spine(term)
-        if head == CONS and len(args) == 2:
-            parts = [(args[0], "head"), ":", (args[1], "tail")]
-            wrap = position in ("arg", "head")
+        items, tail = _unchain(term, CONS)
+        firsts, last = _unchain(term, PAIR)
+        if items and tail == NIL:
+            parts = ["[", *_join(",", items, False), "]"]
+        elif firsts:
+            parts = ["(", *_join(",", [*firsts, last], False), ")"]
         else:
-            parts = [(head, "arg")]
-            for arg in args:
-                parts += [" ", (arg, "arg")]
-            wrap = position != "top"
-        if wrap:
-            parts = ["(", *parts, ")"]
+            if items:
+                parts = _join(":", [*items, tail], True)
+            else:
+                head, args = spine(term)
+                parts = _join(" ", [head, *args], True)
+            if nested:
+                parts = ["(", *parts, ")"]
         stack.extend(reversed(parts))
     return "".join(out)

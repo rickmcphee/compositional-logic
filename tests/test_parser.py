@@ -68,7 +68,14 @@ def test_errors_name_the_line(text, line):
 
 @pytest.mark.parametrize(
     "text",
-    ["1:2:nil", "f (g X) (a:nil)", "(1:nil):(2:nil):nil", "pair (s X) 0"],
+    [
+        "1:2:nil",
+        "f (g X) (a:nil)",
+        "(1:nil):(2:nil):nil",
+        "pair (s X) 0",
+        "[1,[2],(a,b)]",
+        "(a,b):X",
+    ],
 )
 def test_printing_round_trips(text):
     term = one(f"p ({text}).").arg
@@ -76,13 +83,45 @@ def test_printing_round_trips(text):
     assert equal(one(f"p ({printed}).").arg, term)
 
 
-def test_printing_style():
-    assert show(one("p (1:2:nil).").arg) == "1:2:nil"
-    assert show(one("p (s (s X)).").arg) == "(2+X)"
-
-
 def argument(text):
     return one(f"p ({text}).").arg
+
+
+@pytest.mark.parametrize(
+    "written, printed",
+    [
+        ("nil", "[]"),
+        ("1:2:nil", "[1,2]"),
+        ("3:Y", "3:Y"),
+        ("1:2:Y", "1:2:Y"),
+        ("(f a):nil", "[f a]"),
+        ("f (a:X)", "f (a:X)"),
+        ("(a:X):Y", "(a:X):Y"),
+        ("pair 1 2", "(1,2)"),
+        ("pair 1 (pair 2 3)", "(1,2,3)"),
+        ("pair (pair 1 2) 3", "((1,2),3)"),
+        ("f (pair a b) (c:nil)", "f (a,b) [c]"),
+        ("pair a", "pair a"),
+        ("cons a", "cons a"),
+        ("pair a b c", "pair a b c"),
+        ("s (s X)", "(2+X)"),
+    ],
+)
+def test_printing_style(written, printed):
+    assert show(argument(written)) == printed
+
+
+def test_printing_long_and_deep():
+    n = 50_000
+    a, nil = Const("a"), Const("nil")
+    items, nested, tuple_ = nil, nil, a
+    for _ in range(n):
+        items = app(Const("cons"), a, items)
+        nested = app(Const("cons"), nested, nil)
+        tuple_ = app(Const("pair"), tuple_, a)
+    assert show(items) == "[" + "a," * (n - 1) + "a]"
+    assert show(nested) == "[" * (n + 1) + "]" * (n + 1)
+    assert show(tuple_) == "(" * n + "a" + ",a)" * n
 
 
 @pytest.mark.parametrize(

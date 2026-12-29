@@ -2,11 +2,11 @@
 
 % Read off the tips.
 ?- frontier (bin (tip 1) (bin (tip 2) (tip 3))) L.
-%= L = 1:2:3:nil
+%= L = [1,2,3]
 %= no
 
 % Backwards: every tree with these tips.
-?- frontier T (1:2:3:nil).
+?- frontier T [1,2,3].
 %= T = bin (tip 1) (bin (tip 2) (tip 3))
 %= T = bin (bin (tip 1) (tip 2)) (tip 3)
 %= no

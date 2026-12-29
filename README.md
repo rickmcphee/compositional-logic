@@ -21,7 +21,7 @@ logic programs/lup/lup.log
 
 ```
 # :- lupseq (2:1:3:nil) S.
-S = 2:3:nil ?
+S = [2,3] ?
 ```
 
 Enter shows the next answer and `.` stops.

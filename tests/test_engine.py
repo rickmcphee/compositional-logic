@@ -23,12 +23,12 @@ def answers(found):
 @pytest.mark.parametrize("order", ["depth", "breadth"])
 def test_append_both_ways(strategy, order):
     options = {"strategy": strategy, "order": order}
-    assert answers(search(APPEND, "append (1:nil) (2:nil) Z.", **options)) == [{"Z": "1:2:nil"}]
+    assert answers(search(APPEND, "append (1:nil) (2:nil) Z.", **options)) == [{"Z": "[1,2]"}]
     splits = answers(search(APPEND, "append X Y (1:2:nil).", **options))
     assert {(a["X"], a["Y"]) for a in splits} == {
-        ("nil", "1:2:nil"),
-        ("1:nil", "2:nil"),
-        ("1:2:nil", "nil"),
+        ("[]", "[1,2]"),
+        ("[1]", "[2]"),
+        ("[1,2]", "[]"),
     }
 
 
@@ -56,7 +56,7 @@ def test_higher_order_call():
     program = (
         APPEND + "map R nil nil :- .\nmap R (A:X) (B:Y) :- R A B, map R X Y.\nsucc N (s N) :- ."
     )
-    assert answers(search(program, "map succ (1:2:nil) Y.")) == [{"Y": "2:3:nil"}]
+    assert answers(search(program, "map succ (1:2:nil) Y.")) == [{"Y": "[2,3]"}]
 
 
 def test_unbound_predicate_waits_then_is_stuck():
