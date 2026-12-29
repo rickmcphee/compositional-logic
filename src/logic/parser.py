@@ -33,6 +33,7 @@ class ParseError(Exception):
 class Clause:
     head: object
     body: tuple
+    definition: bool = False  # ``head = body``, whose body is the one term
 
 
 def number(n):
