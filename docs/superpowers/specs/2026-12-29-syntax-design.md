@@ -99,6 +99,18 @@ Tightest first.
 - Answers print complete lists in brackets and `nil` as `[]`. A list with an
   unknown tail still prints as `3:Y`.
 
+## Tuples
+
+- `(a,b)` is `pair a b`, as today. Longer tuples nest to the right: `(a,b,c)` is
+  `(a,(b,c))`, that is `pair a (pair b c)`. This matches `||`, so
+  `(R || S || T) (a,b,c) (x,y,z)` relates each part in turn.
+- `((a,b),c)` is a different term. `rsh` turns `(a,b,c)` into it, and `lsh`
+  turns it back.
+- Answers print pairs this way too: `B = (1,2)` instead of `B = pair 1 2`, and
+  `pair 1 (pair 2 3)` as `(1,2,3)`. A `pair` without exactly two arguments prints
+  as an ordinary application.
+- There is no one-element or empty tuple: `(a)` is just `a`, and `()` is an error.
+
 ## Layout
 
 - A line starting in the first column starts a clause. An indented line
@@ -148,7 +160,7 @@ goals:  term ("," term)*
 
 ?atom: VAR -> var | NAME -> name | STRING -> string | CHAR -> char
      | "(" term ")"
-     | "(" term "," term ")"          -> pair
+     | "(" term ("," term)+ ")"       -> pair
      | "[" goals? "]"                 -> list
 ```
 
@@ -181,7 +193,8 @@ are still reported as `ParseError` with the line number.
 - Leave clauses such as `star` pointwise where a point-free version would add
   resolutions.
 - Use `.` in place of `$comp` throughout, the Ruby circuits included.
-- Update `.test` files to list brackets. Only the notation of an expected
+- Write `(A,B)` for `pair A B` throughout.
+- Update `.test` files to list brackets and tuples. Only the notation of an expected
   answer may change.
 - Update `README.md`, `CLAUDE.md` and the language section of the first design.
 
@@ -194,7 +207,7 @@ Test first, for each rule above, plus:
 - **Counts kept:** every `.test` query takes the same number of resolutions
   before and after. The pinned counts in `tests/test_thesis.py` do not change.
 - **Any arity:** `|` on relations and on three-argument parsers.
-- **No recursion:** very long lists, operator chains and nested brackets.
+- **No recursion:** very long lists and tuples, operator chains and nested brackets.
 
 Two existing tests state rules this design replaces and must change:
 `p a.` is no longer an error, and `1:2:nil` now prints as `[1,2]`.
