@@ -40,6 +40,9 @@ Run all four checks before saying work is done. CI runs the same ones.
 ## The language, briefly
 
 - Inputs first, output last.
+- A prelude relation on data has one input and one output, with tuples for
+  several of either: `add (M,N) K`. Higher-order relations take their relations
+  and settings first, then input and output: `foldr R C X Y`.
 - `head :- goal, goal` is a rule. A fact is a bare head, `head`.
 - `f A = B`: `f A`, applied to any further arguments, is `B` applied to them.
 - Symbols, tightest first: `R*` `R+` (closure), `~R` (converse), `H:T`,

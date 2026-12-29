@@ -22,7 +22,7 @@
 %= X = [3,2,1]
 
 % A row threads a wire through every element: here, a running sum.
-?- row (fork . uncurry add) (0,[1,2,3]) B
+?- row (fork . add) (0,[1,2,3]) B
 %= B = ([1,3,6],6)
 
 % The sorting circuit.

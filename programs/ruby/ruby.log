@@ -8,7 +8,7 @@
 %%%% Wiring %%%%
 
 apl = cons                                      % attach on the left
-apr (X,A) = append X [A]                        % attach on the right
+apr (X,A) = append (X,[A])                      % attach on the right
 
 
 %%%% Laying circuits out %%%%
@@ -31,13 +31,13 @@ rdr R = outl . col (~outl . R)
 
 %%%% Circuits %%%%
 
-adder = uncurry add                             % (M,N) -> M + N
+adder = add                                     % (M,N) -> M + N
 total X = rdr adder (X,0)                       % sum of a list
 
 rev X = rdr (apr . swap) (X,[])                 % reverse, built from wires
 
 % A two-sorter: (A,B) -> (smaller,larger).
-cmp = uncurry min || uncurry max . fork
+cmp = min || max . fork
 
 % Insertion sort as a circuit: columns of two-sorters.
 rubysort = wrap . ~wrap
