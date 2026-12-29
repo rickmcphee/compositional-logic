@@ -25,7 +25,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 
 ## Invariants
 
-- No runtime dependencies. Python 3.12 or later.
+- Lark is the only runtime dependency allowed. Python 3.12 or later.
 - Never recurse over terms or proofs; use an explicit stack. Long lists and deep
   negation must not raise `RecursionError`.
 - Unification keeps the occurs check.

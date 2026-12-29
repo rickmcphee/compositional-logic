@@ -45,6 +45,7 @@ qsort [] []
 | Symbols | **Fixed set** | Declared operators: a reader needs the declarations to parse a file |
 | `.` as composition | **Last on its line ends the clause; otherwise composes** | Prolog's rule (dot then space ends it): rules out `R . S` |
 | Direction of `.` | **`S` first**, as in functional programming | `R` first, as `$comp` does |
+| Parser | **[Lark](https://github.com/lark-parser/lark)**, with the syntax as a grammar file | Extending the hand-written parser: no dependency, but the syntax is buried in code |
 | Continuing a line | **Indentation** | `\`: a forgotten one can turn a clause head into a fact |
 
 ## Definitions: `f A = B`
@@ -114,6 +115,64 @@ Tightest first.
   next clause starts.
 - Queries ignore layout. At the prompt, one line is one query, as now.
 
+## Grammar
+
+The syntax lives in one file, `src/logic/grammar.lark`, which replaces most of
+`parser.py`. It is LALR(1) and says everything about precedence and grouping:
+
+```lark
+program: clause*
+query:   goals _END?
+
+clause: term _END              -> fact
+      | term ":-" goals? _END  -> rule
+      | term "=" term _END     -> definition
+goals:  term ("," term)*
+
+?term:    meet    | term "|" meet     -> cup
+?meet:    chain   | meet "&" chain    -> cap
+?chain:   side    | chain "." side    -> after
+?side:    apply   | apply "||" side   -> par
+
+?apply:   infix   | infix OP          -> section
+                  | applied
+?applied: infix cell                  -> app
+        | applied cell                -> app
+?infix:   cell    | infix OP cell     -> op
+
+?cell:    prefix  | prefix ":" cell   -> cons
+?prefix:  postfix | "~" prefix        -> conv
+?postfix: closed  | NUMBER            -> number
+?closed:  atom    | closed "*"        -> star
+                  | closed "+"        -> closure
+
+?atom: VAR -> var | NAME -> name | STRING -> string | CHAR -> char
+     | "(" term ")"
+     | "(" term "," term ")"          -> pair
+     | "[" goals? "]"                 -> list
+```
+
+`OP` is `$name`. Two parts are not context-free and stay in Python:
+
+- **Layout.** A small pass over the tokens applies the rules above and emits
+  `_END` where a clause ends, much as Python's own tokenizer handles
+  indentation.
+- **Heads.** A clause head must start with a predicate name other than `not`.
+
+A transformer with roughly one line per grammar rule builds the terms while
+parsing. No intermediate tree is built, so nothing recurses over it.
+
+A throwaway draft of this grammar with Lark 1.3.1 showed:
+
+- no conflicts in Lark's strict LALR mode;
+- all 184 existing clauses parse to the same terms as today (with clause ends
+  marked by a simple script, not the layout pass);
+- brackets, lists and chains nested 50,000 deep parse without
+  `RecursionError`, in about a second or less each.
+
+Lark becomes the only runtime dependency. It has none of its own. Syntax errors
+are still reported as `ParseError` with the line number.
+
 ## Prelude, programs and documents
 
 - Rewrite the prelude and programs in the new style wherever the clause stays
@@ -143,4 +202,4 @@ Two existing tests state rules this design replaces and must change:
 ## Left to the builder
 
 Internal representation of definitions, the wording of errors, and how the
-parser handles precedence, provided it uses an explicit stack.
+layout pass plugs into Lark.
