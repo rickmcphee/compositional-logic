@@ -1,0 +1,56 @@
+// The syntax of programs and queries.  Operators are listed loosest first.
+// Two things are not context-free and stay in Python: where a clause ends
+// (layout.py) and what may head one (parser.py).
+
+program: clause*
+query:   ("#" ":-" | "?-")? goals? END?
+
+clause: apply END               -> fact
+      | apply ":-" goals? END   -> rule
+      | apply "=" term END      -> definition
+goals:  apply ("," apply)*
+terms:  term ("," term)*
+
+// operator expressions
+?term:    meet    | term "|" meet       -> cup        // union
+?meet:    chain   | meet "&" chain      -> cap        // intersection
+?chain:   side    | chain "." side      -> after      // composition: right side first
+?side:    apply   | apply "||" side     -> par        // side by side
+
+// application: goals and clause heads stop here
+?apply:   infix   | infix OP            -> section
+                  | applied
+?applied: infix cell                    -> app
+        | applied cell                  -> app
+?infix:   cell    | infix OP cell       -> op         // R $name S
+
+// single arguments
+?cell:    prefix  | prefix ":" cell     -> cons
+?prefix:  postfix | "~" prefix          -> conv       // converse
+?postfix: closed  | NUMBER              -> number
+?closed:  atom    | closed "*"          -> star
+                  | closed "+"          -> closure
+
+?atom: VAR                              -> var
+     | NAME                             -> name
+     | STRING                           -> string
+     | CHAR                             -> char
+     | "(" term ")"
+     | "(" term ("," term)+ ")"         -> pair
+     | "[" terms? "]"                   -> list
+
+IF:       ":-"
+PARALLEL: "||"
+DOT:      "."
+OP:       /\$[ \t]*[a-z][A-Za-z0-9_!]*/
+VAR:      /[A-Z][A-Za-z0-9_]*/
+NAME:     /[a-z][A-Za-z0-9_!]*/
+NUMBER:   /[0-9]+/
+STRING:   /"[^"\n]*"/
+CHAR:     /'[^\n]'/
+COMMENT:  /%[^\n]*/
+BLANK:    /[ \t\r\n]+/
+
+%declare END                                          // a clause's end, from layout.py
+%ignore COMMENT
+%ignore BLANK
