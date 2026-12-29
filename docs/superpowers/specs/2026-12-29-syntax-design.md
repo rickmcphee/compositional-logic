@@ -125,6 +125,8 @@ Tightest first.
 - A fact may be written `head`, `head.` or `head :- .`.
 - A line ending in `:-` must be followed by an indented body. Otherwise a body
   that someone forgot to indent would silently become separate facts.
+- For the same reason, a line ending in `$name` must be continued, or closed with
+  a `.` if it really is a partial application such as `f = g $h.`.
 - Outside brackets, a line may only be broken next to a comma, `:-`, `=`, `:`,
   `$name` or an infix symbol. Without this rule, an accidentally indented fact
   would silently become extra arguments of the fact above.
