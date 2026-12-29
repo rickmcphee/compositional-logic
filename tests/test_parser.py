@@ -270,8 +270,9 @@ def test_no_infix_arithmetic(term):
         ("parent . parent X Y", "parentheses"),
         ("p X | q X", "parentheses"),
         ("p X $cup q X", "parentheses"),
-        ("p (a", "ends too soon; .*close a bracket"),
-        ("p (a.", "ends too soon; .*close a bracket"),
+        ("p (a", "ends too soon; finish the goal, or close a bracket"),
+        ("p (a.", "ends too soon; finish the goal, or close a bracket"),
+        ("p X,", "ends too soon; finish the goal, or close a bracket"),
     ],
 )
 def test_query_hints(query, hint):

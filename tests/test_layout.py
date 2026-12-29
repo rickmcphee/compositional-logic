@@ -72,6 +72,8 @@ def test_quoted_dot_and_percent():
         ("f = g .\n  h", 2, r"'\.' ended the clause above.* before the '\.'"),
         ("f = g\n. h", 2, "indent this line to continue the clause above"),
         ("f = g\n| h", 2, "indent this line to continue the clause above"),
+        ("f = g.\n| h", 2, r"unexpected '\|': the '\.' ended the clause above"),
+        ("| g", 1, r"unexpected '\|'; there is no clause above to continue"),
         ("p X\n:- q X", 2, "indent this line to continue the clause above"),
         ("f = g\n$h i", 2, "indent this line to continue the clause above"),
         ("f = R\n  * S", 2, "no infix arithmetic"),

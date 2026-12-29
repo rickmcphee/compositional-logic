@@ -142,7 +142,6 @@ def build(start):
 PROGRAM, QUERY = build("program"), build("query")
 
 
-TOO_SOON = "this ends too soon; indent the next line to continue, or close a bracket"
 BRACKET = "put an operator expression in parentheses"
 EQUATE = "only a clause can define, so write `id X Y` for a goal"
 ADVICE = {
@@ -152,14 +151,15 @@ ADVICE = {
 }
 
 
-def explain(error):
+def explain(error, query):
     """What is wrong, in the writer's terms."""
     if isinstance(error, UnexpectedCharacters):
         kind = found = error.char
     else:
         kind, found = error.token.type, error.token.value
     if kind in ("END", "$END"):
-        return TOO_SOON
+        remedy = "finish the goal" if query else "indent the next line to continue"
+        return f"this ends too soon; {remedy}, or close a bracket"
     advice = ADVICE.get(kind)
     return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
 
@@ -168,7 +168,7 @@ def parse(parser, text):
     try:
         return parser.parse(text)
     except UnexpectedInput as error:
-        raise ParseError(error.line, explain(error)) from error
+        raise ParseError(error.line, explain(error, parser is QUERY)) from error
 
 
 def parse_program(text):

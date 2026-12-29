@@ -32,12 +32,17 @@ def check_start(token, previous):
     """Raise unless ``token`` may start a clause, ``previous`` being the last of the one above."""
     if token.column > 1:
         message = "this line is indented, but there is nothing to continue"
-        if previous:
-            message += ": the '.' ended the clause above; break a chain before the '.'"
-        raise ParseError(token.line, message)
-    if token.type in CONNECTIVES:
-        message = f"unexpected {token.value!r}; indent this line to continue the clause above"
-        raise ParseError(token.line, message)
+    elif token.type in CONNECTIVES:
+        message = f"unexpected {token.value!r}"
+        if not previous:
+            message += "; there is no clause above to continue"
+        elif previous.type != "DOT":
+            message += "; indent this line to continue the clause above"
+    else:
+        return
+    if previous and previous.type == "DOT":
+        message += ": the '.' ended the clause above; break a chain before the '.'"
+    raise ParseError(token.line, message)
 
 
 def check_break(token, previous):
