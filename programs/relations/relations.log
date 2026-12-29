@@ -1,0 +1,25 @@
+% Building new relations out of old ones, using a small family and a course.
+
+parent ann bob :- .
+parent ann cat :- .
+parent bob dan :- .
+parent cat eve :- .
+
+grandparent X Y :- (parent $comp parent) X Y.
+child X Y :- conv parent X Y.
+ancestor X Y :- closure parent X Y.
+
+distinct X Y :- neg id X Y.
+sibling X Y :- (((conv parent) $comp parent) $cap distinct) X Y.
+
+% Relational division: who has passed every required module?
+required logic :- .
+required algebra :- .
+student kim :- .
+student lee :- .
+passed kim logic :- .
+passed kim algebra :- .
+passed lee logic :- .
+
+missing S :- required M, not (passed S M).
+graduate S :- student S, not (missing S).

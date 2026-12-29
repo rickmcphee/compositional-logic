@@ -1,0 +1,154 @@
+"""Resolution with a choice of computation rule and search order.
+
+Computation rule (which goal next):
+  prolog  leftmost goal; a clause body goes in front of the pending goals
+  fair    breadth-first: a clause body goes behind the pending goals
+          (thesis, Definition 3.4)
+Search order (which node of the SLD tree next): depth or breadth.
+
+Negation as failure is safe: ``not G`` waits until G is ground, and is then
+decided by a complete sub-search.  Sub-searches are frames on an explicit
+stack, so nothing here recurses.
+"""
+
+from collections import deque
+from dataclasses import dataclass
+
+from .terms import Const, Var, spine, substitute, unify, variables, App
+
+NOT = Const("not")
+
+
+class EngineError(Exception):
+    pass
+
+
+class LimitExceeded(Exception):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class _Node:
+    goals: tuple
+    answer: tuple  # current values of the query's variables
+    selected: int = 0
+    clause: int = 0  # next clause to try against the selected goal
+
+
+class _Frame:
+    """The search for one query: the outer one, or the inside of a ``not``."""
+
+    def __init__(self, node, continuation=None):
+        self.frontier = deque([node])
+        self.continuation = continuation  # resumes if this search fails
+        self.stuck = False
+
+
+class Database:
+    def __init__(self, clauses=()):
+        self.predicates = {}
+        for clause in clauses:
+            name = spine(clause.head)[0].name
+            names = tuple(v.name for v in variables((clause.head, *clause.body)))
+            self.predicates.setdefault(name, []).append((clause, names))
+
+
+def _rename(entry, number):
+    clause, names = entry
+    fresh = {Var(name): Var(name, number) for name in names}
+    return substitute(clause.head, fresh), tuple(substitute(g, fresh) for g in clause.body)
+
+
+def _select(goals):
+    """Index of the first goal that may be resolved now, or None."""
+    for index, goal in enumerate(goals):
+        head = goal
+        while isinstance(head, App):
+            head = head.fun
+        if isinstance(head, Var):
+            continue
+        if head == NOT and not goal.ground:
+            continue
+        return index
+    return None
+
+
+class Search:
+    """Iterate to get answers: one ``{variable name: term}`` per proof."""
+
+    def __init__(self, database, goals, strategy="fair", order="depth", limit=None):
+        if strategy not in ("prolog", "fair") or order not in ("depth", "breadth"):
+            raise ValueError(f"unknown strategy or order: {strategy}, {order}")
+        self.database = database
+        self.goals = tuple(goals)
+        self.strategy = strategy
+        self.order = order
+        self.limit = limit
+        self.resolutions = 0
+        self.stuck = False  # some branch had only goals that could not be run
+
+    def __iter__(self):
+        query = variables(self.goals)
+        breadth = self.order == "breadth"
+        frames = [_Frame(_Node(self.goals, tuple(query)))]
+        renamings = 0
+
+        while frames:
+            frame = frames[-1]
+            if not frame.frontier:  # this search is exhausted
+                frames.pop()
+                if not frames:
+                    return
+                if frame.stuck:  # so we cannot say the negated goal failed
+                    frames[-1].stuck = True
+                    self.stuck = self.stuck or len(frames) == 1
+                else:
+                    frames[-1].frontier.append(frame.continuation)
+                continue
+
+            node = frame.frontier.popleft() if breadth else frame.frontier.pop()
+            if not node.goals:
+                if len(frames) > 1:
+                    frames.pop()  # the negated goal has a proof, so `not` fails
+                else:
+                    yield {v.name: value for v, value in zip(query, node.answer)}
+                continue
+
+            index = node.selected if node.clause else _select(node.goals)
+            if index is None:
+                frame.stuck = True
+                self.stuck = self.stuck or len(frames) == 1
+                continue
+            goal = node.goals[index]
+            rest = node.goals[:index] + node.goals[index + 1 :]
+            head, args = spine(goal)
+
+            if head == NOT:
+                if len(args) != 1:
+                    raise EngineError("`not` takes exactly one goal")
+                frames.append(_Frame(_Node((args[0],), ()), _Node(rest, node.answer)))
+                continue
+
+            clauses = self.database.predicates.get(head.name, ())
+            if node.clause >= len(clauses):
+                continue
+            if self.limit is not None and self.resolutions >= self.limit:
+                raise LimitExceeded(f"gave up after {self.limit} resolutions")
+            self.resolutions += 1
+
+            if node.clause + 1 < len(clauses):
+                later = _Node(node.goals, node.answer, index, node.clause + 1)
+                (frame.frontier.appendleft if breadth else frame.frontier.append)(later)
+
+            renamings += 1
+            clause_head, body = _rename(clauses[node.clause], renamings)
+            subst = unify(goal, clause_head)
+            if subst is None:
+                continue
+            goals = body + rest if self.strategy == "prolog" else rest + body
+            frame.frontier.append(
+                _Node(
+                    tuple(substitute(g, subst) for g in goals),
+                    tuple(substitute(t, subst) for t in node.answer),
+                )
+            )

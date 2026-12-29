@@ -1,0 +1,34 @@
+% Relational queries.  Start with:  logic programs/relations/relations.log
+
+% Composition: parent then parent.
+?- grandparent ann Y.
+%= Y = dan
+%= Y = eve
+%= no
+
+% Converse: who is dan a child of?
+?- child dan P.
+%= P = bob
+%= no
+
+% Closure: all of ann's descendants.
+?- ancestor ann Y.
+%= Y = bob
+%= Y = dan
+%= Y = cat
+%= Y = eve
+%= no
+
+% Intersection and complement: siblings share a parent and differ.
+?- sibling bob Y.
+%= Y = cat
+%= no
+
+% "For all", written as two negations.
+?- graduate S.
+%= S = kim
+%= no
+
+% Negation needs known arguments: with nothing to bind X or Y it is stuck.
+?- distinct X Y.
+%= stuck
