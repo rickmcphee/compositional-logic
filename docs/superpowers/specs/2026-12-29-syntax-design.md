@@ -34,8 +34,7 @@ qsort [] []
 ## Anti-goals
 
 - A slip in layout or punctuation that quietly gives a different program.
-- Sugar that changes answers, their order or resolution counts when a clause is
-  rewritten to use it.
+- A rewrite in the new style that changes a program's answers or their order.
 
 ## Approaches
 
@@ -195,11 +194,12 @@ are still reported as `ParseError` with the line number.
 
 ## Prelude, programs and documents
 
-- Rewrite the prelude and programs in the new style wherever the clause stays
-  the same term once arguments are restored. 55 of the 184 clauses qualify for
-  `=`; use it where it reads better.
-- Leave clauses such as `star` pointwise where a point-free version would add
-  resolutions.
+- Use the new style consistently in the prelude and programs. 55 of the 184
+  clauses qualify for `=` as they stand; others, such as `star R = star R . R`,
+  qualify once written with the combinators.
+- Extra resolutions are no reason to keep the old form unless the cost is
+  egregious: a `.test` query that takes more than twice as many, or that no
+  longer finishes. Name any clause kept for that reason in a comment.
 - Use `.` in place of `$comp` throughout, the Ruby circuits included.
 - Write `(A,B)` for `pair A B` throughout.
 - Update `.test` files to list brackets and tuples. Only the notation of an expected
@@ -210,10 +210,11 @@ are still reported as `ParseError` with the line number.
 
 Test first, for each rule above, plus:
 
-- **Meaning kept:** each rewritten clause, with its arguments restored, equals
-  the original clause apart from variable names.
-- **Counts kept:** every `.test` query takes the same number of resolutions
-  before and after. The pinned counts in `tests/test_thesis.py` do not change.
+- **Meaning kept:** every `.test` query gives the same answers in the same order.
+  Each clause that only drops arguments equals the original once they are
+  restored, apart from variable names.
+- **Counts reported:** resolutions for every `.test` query, before and after.
+  The pinned counts in `tests/test_thesis.py` do not change.
 - **Any arity:** `|` on relations and on three-argument parsers.
 - **No recursion:** very long lists and tuples, operator chains and nested brackets.
 
