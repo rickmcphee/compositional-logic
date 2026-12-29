@@ -10,16 +10,10 @@ from pathlib import Path
 from lark import Lark, Transformer, v_args
 from lark.exceptions import UnexpectedCharacters, UnexpectedInput
 
-from .layout import Layout
+from .layout import Layout, ParseError
 from .terms import App, Const, Var, app, spine
 
 GRAMMAR = Path(__file__).with_name("grammar.lark")
-
-
-class ParseError(Exception):
-    def __init__(self, line, message):
-        super().__init__(f"line {line}: {message}")
-        self.line = line
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +150,7 @@ def explain(error, query):
     elif error.token.type == "$END":
         return "unexpected end of input"
     elif error.token.type == "END":
-        return "unexpected '.'"
+        return "the clause ends too soon"
     else:
         found = error.token.value
     message = f"unexpected {found!r}"

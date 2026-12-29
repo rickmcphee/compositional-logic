@@ -54,7 +54,7 @@ def test_a_fact_needs_no_turnstile():
     [
         ("p a :- .\nq (b :- .", 2),
         ("p a :- .\n\n&", 3),
-        ("p a :- q b", 1),
+        ("p a :-", 1),
         ("p a :- .\nq :- p a,.", 2),
         ("X a :- .", 1),
         ("p a :- .\nX a :- q,\n  r.", 2),  # a bad head: the clause's first line

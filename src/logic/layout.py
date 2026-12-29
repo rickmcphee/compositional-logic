@@ -4,12 +4,33 @@ from itertools import chain, pairwise
 
 from lark import Token
 
+# A line may be broken next to one of these, or anywhere inside brackets.
+CONNECTIVES = {"COMMA", "IF", "EQUAL", "COLON", "OP", "PARALLEL", "DOT", "AMPERSAND", "VBAR"}
+OPENING, CLOSING = ("LPAR", "LSQB"), ("RPAR", "RSQB")
+
+
+class ParseError(Exception):
+    def __init__(self, line, message):
+        super().__init__(f"line {line}: {message}")
+        self.line = line
+
+
+def check_place(token, previous, depth):
+    """Raise unless ``token`` may follow ``previous``, which is None in a new clause."""
+    if previous is None and token.column > 1:
+        raise ParseError(token.line, "this line is indented, but there is nothing to continue")
+    broken = previous is not None and token.line > previous.line and not depth
+    if broken and CONNECTIVES.isdisjoint((previous.type, token.type)):
+        raise ParseError(token.line, "a line may only be broken next to a comma or an operator")
+
 
 class Layout:
-    """Turns a ``.`` that is last on its line into ``END``; any other composes.
+    """Adds an ``END`` where each clause ends; its value is the line the clause began on.
 
-    A query is one clause however it is laid out, so only a ``.`` at the very
-    end of it counts.  The value of ``END`` is the line its clause began on.
+    A clause of a program starts in the first column, and indented lines continue
+    it.  It ends at a ``.`` that is last on its line, which becomes the ``END``
+    (any other ``.`` composes), or else where the next clause starts.  A query is
+    one clause however it is laid out, so only a ``.`` at the very end of it counts.
     """
 
     always_accept = ()
@@ -18,12 +39,20 @@ class Layout:
         self.query = query
 
     def process(self, stream):
-        start = None
+        start, previous, depth = None, None, 0
         for token, following in pairwise(chain(stream, [None])):
+            if not self.query:
+                check_place(token, previous, depth)
             start = start or token.line
-            last = following is None or (not self.query and following.line > token.line)
-            if token.type == "DOT" and last:
-                yield Token("END", start, line=token.line)
-                start = None
-            else:
+            depth += (token.type in OPENING) - (token.type in CLOSING)
+            line_end = following is None or (not self.query and following.line > token.line)
+            dot = token.type == "DOT" and line_end
+            if not dot:
                 yield token
+            if dot or (not self.query and (following is None or following.column == 1)):
+                if token.type == "IF":
+                    raise ParseError(token.line, "the body after ':-' must be indented")
+                yield Token("END", start, line=token.line)
+                start, previous, depth = None, None, 0
+            else:
+                previous = token
