@@ -141,9 +141,10 @@ class Search:
                 (frame.frontier.appendleft if breadth else frame.frontier.append)(later)
 
             renamings += 1
-            clause_head, body = _rename(clauses[node.clause], renamings)
+            entry = clauses[node.clause]
+            clause_head, body = _rename(entry, renamings)
             target = goal
-            if clauses[node.clause][0].definition:
+            if entry[0].definition:
                 # The head takes its own arguments; the body takes the rest.
                 arity = len(spine(clause_head)[1])
                 if len(args) < arity:

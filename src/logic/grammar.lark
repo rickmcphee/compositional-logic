@@ -3,12 +3,12 @@
 // (layout.py) and what may head one (parser.py).
 
 program: clause*
-query:   ("#" ":-" | "?-")? goals? END?
+query:   ("#" ":-" | "?-")? goals END?
 
 clause: apply END               -> fact
-      | apply ":-" goals? END   -> rule
+      | apply ":-" goals END    -> rule
       | apply "=" term END      -> definition
-goals:  apply ("," apply)*
+goals:  (apply ("," apply)*)?
 terms:  term ("," term)*
 
 // operator expressions

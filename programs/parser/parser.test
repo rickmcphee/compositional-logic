@@ -1,5 +1,6 @@
 % Parser queries.  Start with:  logic programs/parser/parser.log
-% A string is a list of characters: [a,b] is the text "ab".
+% A string is a list of characters: [a,b] is the text "ab".  A character that is
+% not a name prints in quotes: ['7'] is the text "7", but [7] is a number.
 
 % Match one character.
 ?- literal 'a' "ab" V Y
@@ -22,13 +23,13 @@
 % Build a syntax tree for a single number.
 %! --strategy prolog
 ?- expr "7" V []
-%= V = num [7]
+%= V = num ['7']
 
 % Precedence and parentheses.
 %! --strategy prolog
 ?- expr "2+(4-1)*3" V []
-%= V = add (num [2]) (mul (sub (num [4]) (num [1])) (num [3]))
+%= V = add (num ['2']) (mul (sub (num ['4']) (num ['1'])) (num ['3']))
 
 % The parser run backwards prints a tree.  This needs the fair strategy.
 ?- expr X (add (num "2") (num "3")) []
-%= X = [2,+,3]
+%= X = ['2','+','3']

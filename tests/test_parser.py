@@ -111,17 +111,47 @@ def test_printing_style(written, printed):
     assert show(argument(written)) == printed
 
 
+@pytest.mark.parametrize(
+    "text, printed",
+    [
+        ("ab", "[a,b]"),
+        ("A", "['A']"),
+        ("7", "['7']"),
+        (" ", "[' ']"),
+        ("+", "['+']"),
+        ("a,B 7%", "[a,',','B',' ','7','%']"),
+        ("'", "[''']"),
+        ("[", "['[']"),
+        ("_!", "['_','!']"),
+        ("", "[]"),
+    ],
+)
+def test_characters_print_so_that_they_read_back(text, printed):
+    term = argument(f'"{text}"')
+    assert show(term) == printed
+    assert equal(argument(printed), term)
+
+
+def test_a_quoted_character_can_be_applied():
+    assert show(argument("'+' a 'B'")) == "'+' a 'B'"
+
+
 def test_printing_long_and_deep():
     n = 50_000
     a, nil = Const("a"), Const("nil")
     items, nested, tuple_ = nil, nil, a
+    open_, right = Var("X"), a
     for _ in range(n):
+        open_ = app(Const("cons"), a, open_)
+        right = app(Const("pair"), a, right)
         items = app(Const("cons"), a, items)
         nested = app(Const("cons"), nested, nil)
         tuple_ = app(Const("pair"), tuple_, a)
     assert show(items) == "[" + "a," * (n - 1) + "a]"
     assert show(nested) == "[" * (n + 1) + "]" * (n + 1)
     assert show(tuple_) == "(" * n + "a" + ",a)" * n
+    assert show(open_) == "a:" * n + "X"
+    assert show(right) == "(" + "a," * n + "a)"
 
 
 @pytest.mark.parametrize(
@@ -180,27 +210,69 @@ def test_definition_clause():
 
 
 @pytest.mark.parametrize(
-    "text",
+    "text, message",
     [
-        "f 2+.",
-        "f [a,].",
-        "f ().",
-        "p a. q b.",
-        "p X :- q X. r a.",
-        "f = g. h = k.",
-        "f = a, b.",
-        "not a :- b.",
-        "X = a.",
+        ("f 2+.", r"unexpected '\+'"),
+        ("f [a,].", "unexpected ']'"),
+        ("f ().", r"unexpected '\)'"),
+        ("p a. q b.", "unexpected '.'; .*parentheses.* one clause to a line"),
+        ("p X :- q X. r a.", "unexpected '.'; .*parentheses"),
+        ("f = g. h = k.", "unexpected '='; .*id X Y"),
+        ("p X :- X = a.", "unexpected '='; .*id X Y"),
+        ("p X | q X.", r"unexpected '\|'; .*parentheses"),
+        ("p X :- q X & r X.", "unexpected '&'; .*parentheses"),
+        ("p X :- q X || r X.", r"unexpected '\|\|'; .*parentheses"),
+        ("p X :- q X $cup r X.", r"unexpected '\$cup'; .*parentheses"),
+        ("p (a, b.", "ends too soon; .*close a bracket"),
+        ("f = a, b.", "unexpected ','"),
+        ("not a :- b.", "must start with a predicate name"),
+        ("X = a.", "must start with a predicate name"),
     ],
 )
-def test_bad_syntax(text):
-    with pytest.raises(ParseError):
+def test_bad_syntax(text, message):
+    with pytest.raises(ParseError, match=message):
         parse_program(text)
 
 
 @pytest.mark.parametrize(
+    "written, meaning",
+    [
+        ("succ+ 1 3", "closure succ 1 3"),
+        ("R*.S", "comp S (star R)"),
+        ("R* . S", "comp S (star R)"),
+        ("~g*", "conv (star g)"),
+        ("g+* a", "star (closure g) a"),
+        ("(R . S)* a", "star (comp S R) a"),
+        ("[R*,S+]", "(star R):(closure S):nil"),
+        ("R*:X", "(star R):X"),
+    ],
+)
+def test_postfix_symbols_touch_their_operand(written, meaning):
+    assert equal(argument(written), argument(meaning))
+
+
+@pytest.mark.parametrize(
+    "term",
+    ["h (N+1)", "h (N + 1)", "R*S", "R * S", "R *", "R *S", "R*(S)", "R*[a]", "R*~S", "(2+X)"],
+)
+def test_no_infix_arithmetic(term):
+    with pytest.raises(ParseError, match="no infix arithmetic") as error:
+        parse_program(f"p a\nf = {term}")
+    assert error.value.line == 2
+    with pytest.raises(ParseError, match="no infix arithmetic"):
+        parse_query(f"p ({term})")
+
+
+@pytest.mark.parametrize(
     "query, hint",
-    [("X = a", "id X Y"), ("parent . parent X Y", "parentheses")],
+    [
+        ("X = a", "id X Y"),
+        ("parent . parent X Y", "parentheses"),
+        ("p X | q X", "parentheses"),
+        ("p X $cup q X", "parentheses"),
+        ("p (a", "ends too soon; .*close a bracket"),
+        ("p (a.", "ends too soon; .*close a bracket"),
+    ],
 )
 def test_query_hints(query, hint):
     with pytest.raises(ParseError, match=hint):
@@ -231,6 +303,26 @@ def test_very_long_and_deep_input():
     assert equal(argument("[" + ",".join("a" * n) + "]"), items)
     assert equal(argument("(" + ",".join("a" * n) + ")"), tuple_)
     assert equal(argument(" . ".join("a" * n)), chain)
+
+
+@pytest.mark.parametrize(
+    "start, repeated, end, wrap",
+    [
+        ("a", " | a", "", lambda t: app(Const("cup"), t, Const("a"))),
+        ("a", " & a", "", lambda t: app(Const("cap"), t, Const("a"))),
+        ("", "a || ", "a", lambda t: app(Const("par"), Const("a"), t)),
+        ("", "~", "a", lambda t: app(Const("conv"), t)),
+        ("a", "*", "", lambda t: app(Const("star"), t)),
+        ("a", "+", "", lambda t: app(Const("closure"), t)),
+        ("a", " $f a", "", lambda t: app(Const("f"), t, Const("a"))),
+    ],
+)
+def test_long_operator_chains(start, repeated, end, wrap):
+    n = 50_000
+    chain = Const("a")
+    for _ in range(n):
+        chain = wrap(chain)
+    assert equal(argument(start + repeated * n + end), chain)
 
 
 def test_partially_applied_operator():

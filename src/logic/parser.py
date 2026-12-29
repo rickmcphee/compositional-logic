@@ -64,15 +64,14 @@ class Builder(Transformer):
     def program(self, *clauses):
         return list(clauses)
 
-    def query(self, *parts):
-        return next((list(part) for part in parts if isinstance(part, tuple)), [])
+    def query(self, goals, end=None):
+        return list(goals)
 
     def fact(self, head, end):
         return clause(end, head)
 
-    def rule(self, head, *rest):
-        *goals, end = rest
-        return clause(end, head, *goals)
+    def rule(self, head, goals, end):
+        return clause(end, head, goals)
 
     def definition(self, head, body, end):
         return clause(end, head, (body,), definition=True)
@@ -143,29 +142,33 @@ def build(start):
 PROGRAM, QUERY = build("program"), build("query")
 
 
-def explain(error, query):
+TOO_SOON = "this ends too soon; indent the next line to continue, or close a bracket"
+BRACKET = "put an operator expression in parentheses"
+EQUATE = "only a clause can define, so write `id X Y` for a goal"
+ADVICE = {
+    "DOT": BRACKET + ", and one clause to a line",
+    **dict.fromkeys(("AMPERSAND", "VBAR", "PARALLEL", "OP"), BRACKET),
+    **dict.fromkeys(("EQUAL", "="), EQUATE),  # a query's grammar has no EQUAL token
+}
+
+
+def explain(error):
     """What is wrong, in the writer's terms."""
     if isinstance(error, UnexpectedCharacters):
-        found = error.char  # includes '=' in a query, whose grammar has no such token
-    elif error.token.type == "$END":
-        return "unexpected end of input"
-    elif error.token.type == "END":
-        return "the clause ends too soon"
+        kind = found = error.char
     else:
-        found = error.token.value
-    message = f"unexpected {found!r}"
-    if query and found == "=":
-        message += "; a query cannot define, so ask `id X Y`"
-    elif found == ".":
-        message += "; put an operator expression in parentheses, one clause to a line"
-    return message
+        kind, found = error.token.type, error.token.value
+    if kind in ("END", "$END"):
+        return TOO_SOON
+    advice = ADVICE.get(kind)
+    return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
 
 
 def parse(parser, text):
     try:
         return parser.parse(text)
     except UnexpectedInput as error:
-        raise ParseError(error.line, explain(error, parser is QUERY)) from error
+        raise ParseError(error.line, explain(error)) from error
 
 
 def parse_program(text):

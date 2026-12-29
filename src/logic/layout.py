@@ -7,6 +7,8 @@ from lark import Token
 # A line may be broken next to one of these, or anywhere inside brackets.
 CONNECTIVES = {"COMMA", "IF", "EQUAL", "COLON", "OP", "PARALLEL", "DOT", "AMPERSAND", "VBAR"}
 OPENING, CLOSING = ("LPAR", "LSQB"), ("RPAR", "RSQB")
+POSTFIX = ("STAR", "PLUS")
+OPERANDS = ("VAR", "NAME", "NUMBER", "STRING", "CHAR", "TILDE", *OPENING)  # how one starts
 
 
 class ParseError(Exception):
@@ -15,12 +17,32 @@ class ParseError(Exception):
         self.line = line
 
 
-def check_place(token, previous, depth):
-    """Raise unless ``token`` may follow ``previous``, which is None in a new clause."""
-    if previous is None and token.column > 1:
-        raise ParseError(token.line, "this line is indented, but there is nothing to continue")
-    broken = previous is not None and token.line > previous.line and not depth
-    if broken and CONNECTIVES.isdisjoint((previous.type, token.type)):
+def check_postfix(previous, token, following):
+    """Raise if ``*`` or ``+`` is written like an infix operator."""
+    if token.type not in POSTFIX:
+        return
+    apart = previous is None or previous.end_pos != token.start_pos
+    joined = following and following.type in OPERANDS and following.start_pos == token.end_pos
+    if apart or joined:
+        advice = "write R* or R+ next to its relation; there is no infix arithmetic"
+        raise ParseError(token.line, f"misplaced {token.value!r}; {advice}")
+
+
+def check_start(token, previous):
+    """Raise unless ``token`` may start a clause, ``previous`` being the last of the one above."""
+    if token.column > 1:
+        message = "this line is indented, but there is nothing to continue"
+        if previous:
+            message += ": the '.' ended the clause above; break a chain before the '.'"
+        raise ParseError(token.line, message)
+    if token.type in CONNECTIVES:
+        message = f"unexpected {token.value!r}; indent this line to continue the clause above"
+        raise ParseError(token.line, message)
+
+
+def check_break(token, previous):
+    """Raise unless ``token`` may follow ``previous`` in a clause, outside brackets."""
+    if token.line > previous.line and CONNECTIVES.isdisjoint((previous.type, token.type)):
         raise ParseError(token.line, "a line may only be broken next to a comma or an operator")
 
 
@@ -42,8 +64,11 @@ class Layout:
         start, previous, depth = None, None, 0
         program = not self.query
         for token, following in pairwise(chain(stream, [None])):
-            if program:
-                check_place(token, previous, depth)
+            check_postfix(previous, token, following)
+            if program and start is None:
+                check_start(token, previous)
+            elif program and not depth:
+                check_break(token, previous)
             start = start or token.line
             depth += (token.type in OPENING) - (token.type in CLOSING)
             line_end = following is None or (program and following.line > token.line)
@@ -58,6 +83,5 @@ class Layout:
                     advice = f"indent the rest of the clause after '{token.value}'"
                     raise ParseError(token.line, advice + ", or end it with '.'")
                 yield Token("END", start, line=token.line)
-                start, previous, depth = None, None, 0
-            else:
-                previous = token
+                start, depth = None, 0
+            previous = token

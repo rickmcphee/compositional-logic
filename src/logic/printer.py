@@ -1,7 +1,11 @@
 """Turn terms back into source syntax."""
 
+import re
+
+from .parser import PROGRAM
 from .terms import App, Const, Var, spine
 
+NAME = re.compile(PROGRAM.get_terminal("NAME").pattern.to_regexp())
 ZERO, SUCC, NIL, CONS, PAIR = map(Const, ("z", "s", "nil", "cons", "pair"))
 
 
@@ -57,7 +61,7 @@ def show(term):
             out.append(f"_{term.name}{term.id}" if term.id else term.name)
             continue
         if isinstance(term, Const):
-            out.append(term.name)
+            out.append(term.name if NAME.fullmatch(term.name) else f"'{term.name}'")
             continue
         items, tail = _unchain(term, CONS)
         firsts, last = _unchain(term, PAIR)
