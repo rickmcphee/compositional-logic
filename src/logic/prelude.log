@@ -92,7 +92,10 @@ member A (B:X) :- member A X
 select A (A:X) X                                % take one A out of a list
 select A (B:X) (B:Y) :- select A X Y
 
-perm = samelength & permute
+% Not  perm = samelength & permute:  under the fair strategy the extra step
+% makes the first answer of  (ordered . perm) [1,2,3,4,5,6] Y  take 5265
+% resolutions instead of 97, and the gap grows with the list.
+perm X Y :- samelength X Y, permute X Y
 permute [] []
 permute (A:X) Y :- permute X Z, select A Y Z
 
