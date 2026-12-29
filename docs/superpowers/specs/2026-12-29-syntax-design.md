@@ -201,7 +201,8 @@ are still reported as `ParseError` with the line number.
   qualify once written with the combinators.
 - Extra resolutions are no reason to keep the old form unless the cost is
   egregious: a `.test` query that no longer finishes, or a cost that grows
-  faster with the size of the input. A constant factor is not egregious. Name any clause kept for that reason in a comment.
+  faster with the size of the input. A constant factor is not egregious. Name
+  any clause kept for that reason in a comment.
 - Use `.` in place of `$comp` throughout, the Ruby circuits included.
 - Write `(A,B)` for `pair A B` throughout.
 - Update `.test` files to list brackets and tuples. Only the notation of an expected

@@ -9,7 +9,8 @@ composed without ordering subgoals by hand.
 
 ## Try it
 
-Python 3.12 or later. No dependencies.
+Python 3.12 or later. The only dependency,
+[Lark](https://github.com/lark-parser/lark), is installed with it.
 
 ```bash
 pip install -e .
@@ -20,7 +21,7 @@ logic programs/lup/lup.log
 ```
 
 ```
-# :- lupseq (2:1:3:nil) S.
+# :- lupseq [2,1,3] S
 S = [2,3] ?
 ```
 
@@ -35,12 +36,106 @@ Enter shows the next answer and `.` stops.
 
 ## Language
 
-Clauses are `head :- body.` and facts are `head :- .`. `X $op Y` means
-`op X Y`, `(R $op)` means `op R`, `H:T` is a list cell, `(A,B)` is `pair A B`,
-numbers are Peano terms, `"abc"` is a list of characters and `%` starts a
-comment. `not G` is negation as failure: it waits until `G` has no variables,
-and a query that cannot get that far is reported as stuck rather than answered
-"no".
+A program is a list of clauses. A term is a constant (`ann`), a variable
+(capitalised, `X`) or an application (`parent ann Y`). `%` starts a comment.
+The full grammar is [`src/logic/grammar.lark`](src/logic/grammar.lark).
+
+### Clauses
+
+| Form | Example | Meaning |
+|---|---|---|
+| fact | `parent ann bob` | true as it stands |
+| rule | `missing S :- required M, not (passed S M)` | the head holds if every goal does |
+| definition | `grandparent = parent . parent` | the left side means the right side |
+
+`f A = B` says that `f A`, applied to any further arguments, is `B` applied to
+those same arguments. So `grandparent ann Y` becomes
+`(parent . parent) ann Y`. A predicate may have several clauses, of either
+kind. They are alternatives, tried in the order written.
+
+A rule with several goals, from
+[`sorting.log`](programs/sorting/sorting.log):
+
+```
+qsort [] []
+qsort (A:X) Y :-
+  partition A X Small Big, qsort Small S, qsort Big B, append S (A:B) Y
+```
+
+### Symbols
+
+Tightest first.
+
+| Syntax | Means | Grouping |
+|---|---|---|
+| `R*`, `R+` | `star R`, `closure R`: any number of times, one or more | postfix |
+| `~R` | `conv R`: converse | prefix |
+| `H:T` | list cell | right |
+| `f X`, `R $op S` | application; `R $op S` is `op R S` | left |
+| `R \|\| S` | `par R S`: side by side, on pairs | right |
+| `R . S` | `comp S R`: **`S` first**, then `R` | left |
+| `R & S` | `cap R S`: both | left |
+| `R \| S` | `cup R S`: either | left |
+
+- `R . S` reads like function composition: the right side runs first.
+- To apply an operator expression, bracket it: `(succ . succ) 0 N`.
+- A clause head or a goal is an application, so `parent . parent X Y` is an
+  error there.
+- The two sides of `$name` are single terms: write `(add 1) $cup (add 2)`.
+  `(R $op)` on its own is `op R`.
+
+From [`relations.log`](programs/relations/relations.log) and
+[`lup.log`](programs/lup/lup.log):
+
+```
+sibling = parent . ~parent & distinct
+lupseq = minimum longer (ordered . subseq)
+```
+
+The first reads: a child of my parent, and not me.
+
+### Data
+
+| Syntax | Is |
+|---|---|
+| `[a,b,c]`, `[]` | `a:b:c:nil`, `nil` |
+| `(A,B)` | `pair A B` |
+| `(A,B,C)` | `(A,(B,C))`, which is not `((A,B),C)` |
+| `3` | `s (s (s z))` |
+| `"abc"` | `['a','b','c']` |
+| `'a'` | the character `a`, the same as the constant `a` |
+
+Answers are printed with the same brackets. A list with an unknown tail prints
+as `1:2:Y`, and a number with an unknown part as `(2+Y)`.
+
+### Negation
+
+`not G` is negation as failure. It waits until `G` has no variables. A query
+that cannot get that far is reported as stuck rather than answered "no".
+
+### Layout
+
+- A clause starts in the first column. Indented lines continue it.
+- A final `.` is optional. A `.` last on its line ends the clause; any other `.`
+  composes. To break a chain, start the next line with the `.`.
+- Outside brackets, break a line only next to a comma, `:-`, `=`, `:`, `$name`
+  or an infix symbol. Inside brackets, break anywhere, but still indent.
+- A body after `:-` must be indented.
+- A line ending in `$name` must be continued, or closed with a `.`.
+- A fact may be written `head`, `head.` or `head :- .`.
+- A query is one line, and `# :-`, `?-` and the final `.` are optional.
+
+From [`parser.log`](programs/parser/parser.log), where each indented line
+starts with `|`:
+
+```
+term = factor $then ((literal '*') $xthen factor) $using tomul
+     | factor $then ((literal '/') $xthen factor) $using todiv
+     | factor
+```
+
+**One trap.** Do not put two clauses on one line. `p a. q b.` is an error, but
+a definition followed by a fact is not: `f = g. h a.` defines `f` as `g . h a`.
 
 ## The prelude
 

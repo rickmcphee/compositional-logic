@@ -6,7 +6,7 @@
 %     run in either direction.
 %   * A "relation" R is a predicate used as  R A B.  Combinators take and
 %     build relations, so a two-input operation takes a pair:
-%     uncurry add (1,2) N.
+%     uncurry add (1,2) N
 %   * Composition reads backwards, like functions:  R . S  runs S first,
 %     then R.  It is short for  comp S R.
 %   * f = g  defines f as g, whatever arguments follow.
