@@ -11,3 +11,10 @@ holds them.
    comments are resolved.
 
 For local hooks: `pip install pre-commit && pre-commit install`.
+
+## Repository settings
+
+Branch protection and merge settings live in `.github/settings/`. An admin
+applies them with `scripts/configure-repo.sh`. `main` then accepts only squash
+merged pull requests with a passing `ci` check and no unresolved comments.
+No approval is required, so a sole maintainer can merge their own.
