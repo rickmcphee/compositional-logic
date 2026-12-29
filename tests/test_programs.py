@@ -39,14 +39,12 @@ def run(search, wanted):
     answers = iter(search)
     results = []
     try:
-        for item in wanted:
+        for _ in wanted:
             answer = next(answers, None)
             if answer is None:
                 results.append("stuck" if search.stuck else "no")
                 break
-            results.append(
-                ", ".join(f"{k} = {show(v)}" for k, v in answer.items()) or "yes"
-            )
+            results.append(", ".join(f"{k} = {show(v)}" for k, v in answer.items()) or "yes")
     except LimitExceeded:
         results.append("gave up")
     return results
@@ -56,7 +54,7 @@ def run(search, wanted):
 def test_query(path, query, options, expected, description):
     assert description and expected, "each query needs a description and answers"
     words = options.split()
-    settings = dict(zip((w.lstrip("-") for w in words[::2]), words[1::2]))
+    settings = dict(zip((w.lstrip("-") for w in words[::2]), words[1::2], strict=True))
     program = path.with_suffix(".log")
     search = Search(
         load([program] if program.exists() else []),

@@ -35,9 +35,7 @@ def _answer_query(database, goals, options, stdin, out):
             )
         else:
             out.write("no\n")
-    out.write(
-        f"[{_plural(search.resolutions, 'resolution')}, {_plural(solutions, 'solution')}]\n"
-    )
+    out.write(f"[{_plural(search.resolutions, 'resolution')}, {_plural(solutions, 'solution')}]\n")
 
 
 def main(argv=None, stdin=None, stdout=None):

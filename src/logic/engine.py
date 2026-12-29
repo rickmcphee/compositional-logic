@@ -14,7 +14,7 @@ stack, so nothing here recurses.
 from collections import deque
 from dataclasses import dataclass
 
-from .terms import Const, Var, spine, substitute, unify, variables, App
+from .terms import App, Const, Var, spine, substitute, unify, variables
 
 NOT = Const("not")
 
@@ -111,7 +111,7 @@ class Search:
                 if len(frames) > 1:
                     frames.pop()  # the negated goal has a proof, so `not` fails
                 else:
-                    yield {v.name: value for v, value in zip(query, node.answer)}
+                    yield {v.name: value for v, value in zip(query, node.answer, strict=True)}
                 continue
 
             index = node.selected if node.clause else _select(node.goals)

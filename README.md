@@ -1,5 +1,7 @@
 # compositional-logic
 
+[![CI](https://github.com/rickmcphee/compositional-logic/actions/workflows/ci.yml/badge.svg)](https://github.com/rickmcphee/compositional-logic/actions/workflows/ci.yml)
+
 A Python revival of the language from Richard McPhee's DPhil thesis,
 *Compositional Logic Programming* (Oxford, 2000): logic programming with
 curried terms and a fair computation rule, so that relational programs can be
@@ -92,6 +94,8 @@ python3 -m pytest
 
 Each run ends with a coverage summary listing the lines and branches the tests
 missed. `python3 -m pytest --no-cov` turns it off.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 
 ## License
 

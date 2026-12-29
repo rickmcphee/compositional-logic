@@ -1,0 +1,13 @@
+# Contributing
+
+This project is developed AI-first: an agent usually writes the change and a
+person reviews it. The rules are the same for both, and [CLAUDE.md](CLAUDE.md)
+holds them.
+
+1. Open an issue for anything that changes the meaning of the language.
+2. Branch from `main` and write a failing test first.
+3. Run `ruff check . && ruff format --check . && mypy && python -m pytest`.
+4. Open a pull request. It is squash merged once `ci` passes and review
+   comments are resolved.
+
+For local hooks: `pip install pre-commit && pre-commit install`.
