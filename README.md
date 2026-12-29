@@ -78,11 +78,17 @@ Tightest first.
 | `R \| S` | `cup R S`: either | left |
 
 - `R . S` reads like function composition: the right side runs first.
+- `|` works on any number of arguments. `&`, `~`, `.` and `||` relate two.
+- `*` and `+` touch the relation on their left, not what follows: `R* a`. There
+  is no infix arithmetic, so `N+1` is an error.
 - To apply an operator expression, bracket it: `(succ . succ) 0 N`.
 - A clause head or a goal is an application, so `parent . parent X Y` is an
   error there.
-- The two sides of `$name` are single terms: write `(add 1) $cup (add 2)`.
+- The operands of `$name` are single terms: write `(add 1) $cup (add 2)`.
+  Chains group to the left: `P $then Q $using F` is `(P $then Q) $using F`.
   `(R $op)` on its own is `op R`.
+- The prelude defines what the symbols stand for. With `--no-prelude` they still
+  parse, but nothing defines them.
 
 From [`relations.log`](programs/relations/relations.log) and
 [`lup.log`](programs/lup/lup.log):
@@ -105,7 +111,8 @@ The first reads: a child of my parent, and not me.
 | `"abc"` | `['a','b','c']` |
 | `'a'` | the character `a`, the same as the constant `a` |
 
-Answers are printed with the same brackets. A list with an unknown tail prints
+Answers are printed with the same brackets. A character that is not a name
+prints in quotes, so `"a7"` prints as `[a,'7']`. A list with an unknown tail prints
 as `1:2:Y`, and a number with an unknown part as `(2+Y)`.
 
 ### Negation
@@ -136,6 +143,7 @@ term = factor $then ((literal '*') $xthen factor) $using tomul
 
 **One trap.** Do not put two clauses on one line. `p a. q b.` is an error, but
 a definition followed by a fact is not: `f = g. h a.` defines `f` as `g . h a`.
+Without the dots, `p a q b` is one fact, `p` with three arguments.
 
 ## The prelude
 

@@ -51,6 +51,8 @@ max M N M :- lt N M
 
 
 %%%% 4. Relational combinators %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% R | S  works on any number of arguments.  R & S, ~R, R . S  and  R || S
+% relate two.
 
 conv R A B :- R B A                             % ~R      converse
 comp S R A C :- S A B, R B C                    % R . S   S, then R

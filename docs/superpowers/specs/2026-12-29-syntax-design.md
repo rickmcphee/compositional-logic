@@ -93,6 +93,8 @@ Tightest first.
   defines `f` as `g . h a`.
 - `$name` keeps exactly its current rules. It already chains to the left when
   its operands are single terms: `P $then Q $using F`.
+- `*` and `+` must touch the operand on their left and not one on their right:
+  `R* a`, not `R *a`. So a slip such as `N+1` or `R*S` is an error.
 - `*` or `+` after a number literal is an error. The printer shows `s (s X)` as
   `(2+X)`, and pasting that back must not be read as a closure.
 
@@ -102,6 +104,8 @@ Tightest first.
   included. A trailing comma is an error.
 - Answers print complete lists in brackets and `nil` as `[]`. A list with an
   unknown tail still prints as `3:Y`.
+- A character that is not a valid name prints in quotes, so that answers read
+  back as the same term: `"a7"` prints as `[a,'7']`.
 
 ## Tuples
 
@@ -142,12 +146,12 @@ The syntax lives in one file, `src/logic/grammar.lark`, which replaces most of
 
 ```lark
 program: clause*
-query:   ("#" ":-" | "?-")? goals? _END?
+query:   ("#" ":-" | "?-")? goals _END?
 
 clause: apply _END              -> fact
-      | apply ":-" goals? _END  -> rule
+      | apply ":-" goals _END   -> rule
       | apply "=" term _END     -> definition
-goals:  apply ("," apply)*
+goals:  (apply ("," apply)*)?
 terms:  term ("," term)*
 
 ?term:    meet    | term "|" meet     -> cup
