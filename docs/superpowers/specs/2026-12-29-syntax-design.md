@@ -1,6 +1,6 @@
 # Nicer syntax: design
 
-Status: awaiting approval
+Status: approved
 
 ## Intent
 
@@ -87,6 +87,11 @@ Tightest first.
 - Left grouping of `.` puts the relation that runs first outermost, which is
   how the Ruby program nests `$comp` today.
 - To apply an operator expression to arguments, use parentheses: `(R . S) X Y`.
+- Clause heads and goals are applications, so a bare `parent . parent X Y` is an
+  error there. It would otherwise mean `parent . (parent X Y)`. This also catches
+  two clauses on one line (`p a. q b.`), which would read as a composition. The
+  one case it cannot catch is a definition followed by a fact: `f = g. h a.`
+  defines `f` as `g . h a`.
 - `$name` keeps exactly its current rules. It already chains to the left when
   its operands are single terms: `P $then Q $using F`.
 - `*` or `+` after a number literal is an error. The printer shows `s (s X)` as
@@ -118,7 +123,9 @@ Tightest first.
 - A final `.` is optional. A `.` last on its line, ignoring spaces and a
   comment, always ends the clause. To break a chain, start the next line with
   the `.`.
-- A fact may be written `head`, `head.`, `head :-` or `head :- .`.
+- A fact may be written `head`, `head.` or `head :- .`.
+- A line ending in `:-` must be followed by an indented body. Otherwise a body
+  that someone forgot to indent would silently become separate facts.
 - Outside brackets, a line may only be broken next to a comma, `:-`, `=`, `:`,
   `$name` or an infix symbol. Without this rule, an accidentally indented fact
   would silently become extra arguments of the fact above.
@@ -134,12 +141,13 @@ The syntax lives in one file, `src/logic/grammar.lark`, which replaces most of
 
 ```lark
 program: clause*
-query:   goals _END?
+query:   ("#" ":-" | "?-")? goals? _END?
 
-clause: term _END              -> fact
-      | term ":-" goals? _END  -> rule
-      | term "=" term _END     -> definition
-goals:  term ("," term)*
+clause: apply _END              -> fact
+      | apply ":-" goals? _END  -> rule
+      | apply "=" term _END     -> definition
+goals:  apply ("," apply)*
+terms:  term ("," term)*
 
 ?term:    meet    | term "|" meet     -> cup
 ?meet:    chain   | meet "&" chain    -> cap
@@ -161,7 +169,7 @@ goals:  term ("," term)*
 ?atom: VAR -> var | NAME -> name | STRING -> string | CHAR -> char
      | "(" term ")"
      | "(" term ("," term)+ ")"       -> pair
-     | "[" goals? "]"                 -> list
+     | "[" terms? "]"                 -> list
 ```
 
 `OP` is `$name`. Two parts are not context-free and stay in Python:
