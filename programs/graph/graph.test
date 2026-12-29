@@ -1,0 +1,24 @@
+% Graph queries.  Start with:  logic programs/graph/graph.log
+
+% Is d reachable from a?  Depth-first search would circle the cycle for
+% ever, so search breadth-first.
+%! --search breadth
+?- reaches a d.
+%= yes
+
+% Because of the cycle there are endlessly many routes, so answers repeat.
+%! --search breadth
+?- reaches a Y.
+%= Y = b
+%= Y = c
+%= Y = a
+%= Y = d
+
+% Left recursion still finds the first answers.
+?- path a Y.
+%= Y = b
+
+% But a false query never finishes.  Tabling will fix this.
+%! --limit 2000
+?- path d a.
+%= gave up

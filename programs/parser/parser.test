@@ -1,0 +1,34 @@
+% Parser queries.  Start with:  logic programs/parser/parser.log
+% Characters print as list cells: a:b:nil is the text "ab".
+
+% Match one character.
+?- literal 'a' "ab" V Y.
+%= V = a, Y = b:nil
+%= no
+
+% Zero or more: every possible amount of input consumed.
+%! --strategy prolog
+?- many (literal 'a') "aab" V Y.
+%= V = a:a:nil, Y = b:nil
+%= V = a:nil, Y = a:b:nil
+%= V = nil, Y = a:a:b:nil
+%= no
+
+% One after the other.
+?- ((literal 'a') $then (literal 'b')) "abc" V Y.
+%= V = pair a b, Y = c:nil
+%= no
+
+% Build a syntax tree for a single number.
+%! --strategy prolog
+?- expr "7" V nil.
+%= V = num (7:nil)
+
+% Precedence and parentheses.
+%! --strategy prolog
+?- expr "2+(4-1)*3" V nil.
+%= V = add (num (2:nil)) (mul (sub (num (4:nil)) (num (1:nil))) (num (3:nil)))
+
+% The parser run backwards prints a tree.  This needs the fair strategy.
+?- expr X (add (num "2") (num "3")) nil.
+%= X = 2:+:3:nil

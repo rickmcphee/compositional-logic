@@ -1,0 +1,29 @@
+% Catamorphisms: one fold for every datatype, written relationally.
+% A value of a datatype is tagged inl (first constructor) or inr (second).
+
+%%%% Coproducts: choose by tag %%%%
+
+join F G (inl U) Y :- F U Y.
+join F G (inr V) Y :- G V Y.
+
+
+%%%% The shape of each datatype: apply R to the recursive positions %%%%
+
+natF R (inl U) (inl U) :- .
+natF R (inr N) (inr M) :- R N M.
+
+listF R (inl U) (inl U) :- .
+listF R (inr (pair A X)) (inr (pair A Y)) :- R X Y.
+
+
+%%%% The fold: replace constructors with the operations in G %%%%
+
+cata G F X Y :- ((F (cata G F)) $comp G) X Y.
+
+
+%%%% Some folds %%%%
+
+zeroOf unit 0 :- .
+natural X N :- cata (join zeroOf succ) natF X N.            % read a numeral
+double X N :- cata (join zeroOf (succ $comp succ)) natF X N.
+sumlist X N :- cata (join zeroOf (uncurry add)) listF X N.

@@ -1,0 +1,69 @@
+% A tour of the standard prelude.  Start with:  logic
+% then paste any "?-" line.  "%=" lines show the answers.
+
+% Arithmetic: adding.
+?- add 2 3 N.
+%= N = 5
+%= no
+
+% The same relation run backwards subtracts.
+?- add M 3 5.
+%= M = 2
+%= no
+
+% Every way of splitting 2 into a sum.
+?- add M N 2.
+%= M = 0, N = 2
+%= M = 1, N = 1
+%= M = 2, N = 0
+%= no
+
+% Which numbers times 3 make 6?  The search finds 2; asking for more goes on.
+?- mul M 3 6.
+%= M = 2
+
+% Append run backwards: every way to cut a list in two.
+?- append X Y (1:2:nil).
+%= X = nil, Y = 1:2:nil
+%= X = 1:nil, Y = 2:nil
+%= X = 1:2:nil, Y = nil
+%= no
+
+% Reverse works in both directions and stops.
+?- reverse X (1:2:3:nil).
+%= X = 3:2:1:nil
+%= no
+
+% map applies a relation to every element...
+?- map succ (1:2:3:nil) Y.
+%= Y = 2:3:4:nil
+%= no
+
+% ...and undoes it just as easily.
+?- map succ X (2:3:nil).
+%= X = 1:2:nil
+%= no
+
+% conv turns a relation round: predecessor is the converse of successor.
+?- conv succ 5 N.
+%= N = 4
+%= no
+
+% comp chains relations; uncurry lets a two-input operation join in.
+?- (fork $comp (uncurry add)) 4 N.
+%= N = 8
+%= no
+
+% Folding a list with addition.
+?- foldr (uncurry add) 0 (1:2:3:nil) N.
+%= N = 6
+%= no
+
+% filter keeps the elements that satisfy a property.
+?- filter (leq 2) (1:2:3:nil) Y.
+%= Y = 2:3:nil
+%= no
+
+% closure: everything reachable from 1 in successor steps, up to 3.
+?- closure succ 1 3.
+%= yes
