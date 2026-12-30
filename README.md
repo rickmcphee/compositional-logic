@@ -59,7 +59,7 @@ A rule with several goals, from
 ```
 qsort [] []
 qsort (A:X) Y :-
-  partition A X Small Big, qsort Small S, qsort Big B, append S (A:B) Y
+  partition A X Small Big, qsort Small S, qsort Big B, append (S,A:B) Y
 ```
 
 ### Symbols
@@ -84,7 +84,7 @@ Tightest first.
 - To apply an operator expression, bracket it: `(succ . succ) 0 N`.
 - A clause head or a goal is an application, so `parent . parent X Y` is an
   error there.
-- The operands of `$name` are single terms: write `(add 1) $cup (add 2)`.
+- The operands of `$name` are single terms: write `(leq 1) $cup (leq 2)`.
   Chains group to the left: `P $then Q $using F` is `(P $then Q) $using F`.
   `(R $op)` on its own is `op R`.
 - The prelude defines what the symbols stand for. With `--no-prelude` they still
@@ -152,6 +152,16 @@ program. It builds up in order: primitives, pairs, natural numbers, relational
 combinators (`conv`, `comp`, `cup`, `cap`, `par`, `closure`, ...), lists,
 higher-order list relations (`map`, `filter`, `foldr`, ...) and specification
 tools (`sorted`, `minimum`).
+
+A relation on data has one input and one output, so several of either travel as
+a tuple. A higher-order relation takes its relations and settings first, then
+the input and output. That way `~`, `.`, `&` and `*` apply without adapters.
+
+```
+# :- add (2,3) N
+# :- append (X,Y) [1,2]
+# :- foldr add 0 [1,2,3] N
+```
 
 A program may not add clauses to a predicate the prelude defines. Choose
 another name, or run with `--no-prelude`.

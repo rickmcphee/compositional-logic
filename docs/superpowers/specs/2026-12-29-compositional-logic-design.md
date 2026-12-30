@@ -57,6 +57,9 @@ definitions with `=`, combinator symbols, lists, tuples and layout.
 
 A standard prelude (`src/logic/prelude.log`) is loaded by default and can be
 skipped with `--no-prelude`. Programs may not extend a prelude predicate.
+A prelude relation on data has one input and one output, with tuples for
+several of either (`add (M,N) K`); higher-order relations take their relations
+and settings first, then input and output (`zipWith R (X,Y) Z`).
 Each program in `programs/` comes with a `.test` file whose described queries
 and answers the test suite checks.
 
@@ -89,7 +92,7 @@ Python 3.12 or later, [Lark](https://github.com/lark-parser/lark) as the only ru
 
 ```
 logic --strategy fair
-# :- append X Y [1,2]
+# :- append (X,Y) [1,2]
 X = []
 Y = [1,2] ?
 ```

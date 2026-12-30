@@ -48,7 +48,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install .
-      - run: cd /tmp && printf 'add 1 2 N.\n.\n' | logic | grep -q 'N = 3'
+      - run: cd /tmp && printf 'add (1,2) N.\n.\n' | logic | grep -q 'N = 3'
 
   # The one check branch protection requires, so jobs can change freely.
   ci:
