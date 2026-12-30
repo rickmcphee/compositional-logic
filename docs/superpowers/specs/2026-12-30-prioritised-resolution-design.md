@@ -82,6 +82,9 @@ Where the sources disagree:
 | Retrying patterns | Figure 5.1: until nothing changes | One partial rewrite: each pattern once |
 | Identical query patterns | The text on query patterns: colours and arcs | One partial rewrite: colours only |
 | Subtracting symbolic norms | `combine_norms.ml` | The partial rewrites, where `\|X\| - \|A:X\|` comes out positive |
+| The order goals are proved in | Every recursive call is checked, including a goal the engine could take earlier than the test did, because more is ground at run time | Figure 5.1 and Appendix C follow one order through each clause, which calls some loops terminating |
+| Building the call set | Claim every pattern, then drop those that fail until none does | Figure 5.1 adds patterns one at a time and trusts those already added, which can be circular |
+| Total work | A fixed budget for each component; past it, nothing in the component is claimed | No bound: analysis could stall a query for minutes |
 
 ## Higher-order predicates
 

@@ -6,10 +6,13 @@ and kept for later questions.
 
 from itertools import product
 
+from .budget import Budget, Exhausted
 from .constraints import size_constraints
 from .instantiation import success_patterns
 from .program import MAX_ARITY, clauses_for, components, literal
 from .termination import Facts, terminates
+
+BUDGET = 30_000_000  # units of work for one component; a few seconds
 
 
 class CallSet:
@@ -45,35 +48,46 @@ class CallSet:
             for goal in body
             if goal.key in self.proven
         }
-        patterns = {key: self.patterns[key] for key in below}
-        patterns |= success_patterns(clauses, patterns)
-        constraints = {key: self.constraints[key] for key in below}
-        constraints |= size_constraints(clauses, constraints)
-        proven = {key: self.proven[key] for key in below} | {key: set() for key in component}
-        facts = Facts(clauses, patterns, constraints, proven, frozenset(component))
-        self._prove(component, facts)
-        # Only now, so an interrupted analysis leaves nothing half done.
-        for key in component:
-            self.patterns[key] = patterns[key]
-            self.constraints[key] = constraints[key]
-            self.proven[key] = proven[key]
+        budget = Budget(BUDGET)
+        try:
+            patterns = {key: self.patterns[key] for key in below}
+            patterns |= success_patterns(clauses, patterns, budget)
+            constraints = {key: self.constraints[key] for key in below}
+            constraints |= size_constraints(clauses, constraints, budget)
+            proven = {key: self.proven[key] for key in below}
+            proven |= {key: set(_every(key)) for key in component}
+            facts = Facts(clauses, patterns, constraints, proven, frozenset(component), budget)
+            self._prove(component, facts)
+        except Exhausted:  # claim nothing, and assume anything of its successes
+            patterns = {key: frozenset(_every(key)) for key in component}
+            constraints = {key: frozenset({frozenset()}) for key in component}
+            proven = {key: set() for key in component}
+        # ``proven`` marks a component as done, so it goes last and in one step:
+        # an interrupted analysis then leaves nothing half done.
+        self.patterns.update({key: patterns[key] for key in component})
+        self.constraints.update({key: constraints[key] for key in component})
+        self.proven.update({key: proven[key] for key in component})
 
     def _prove(self, component, facts):
-        """Add patterns to the call set until no more can be (figure 5.1)."""
+        """Start by claiming every pattern, and drop those that fail the test.
+
+        A test relies on the patterns still claimed, so repeat until none drops.
+        A pattern that fails takes every less ground one with it. The less ground
+        go first: while claimed, they make the test of the others stricter.
+        """
         changed = True
         while changed:
             changed = False
             for key in component:
-                known = facts.proven[key]
-                every = product((False, True), repeat=key[1])
-                for pattern in sorted(every, key=sum):  # least ground first
-                    if pattern in known:
-                        continue
-                    if any(_covers(smaller, pattern) for smaller in known) or terminates(
-                        key, pattern, facts
-                    ):
-                        known.add(pattern)
+                claimed = facts.proven[key]
+                for pattern in sorted(_every(key), key=sum):  # least ground first
+                    if pattern in claimed and not terminates(key, pattern, facts):
+                        claimed -= {less for less in claimed if _covers(less, pattern)}
                         changed = True
+
+
+def _every(key):
+    return product((False, True), repeat=key[1])
 
 
 def _covers(general, pattern):

@@ -2,10 +2,8 @@
 
 from itertools import product
 
-from logic.analysis.constraints import size_constraints
-from logic.analysis.instantiation import success_patterns
+from logic.analysis import CallSet
 from logic.analysis.program import clauses_for, components
-from logic.analysis.termination import Facts, terminates
 from logic.engine import Database
 from logic.parser import parse_program
 
@@ -50,23 +48,6 @@ def analyse(function, text, key):
 
 
 def proven(text, key):
-    """The patterns for which ``key`` passes the termination test."""
-    database = db(text)
-    facts = Facts({}, {}, {}, {}, frozenset())
-    for component in components(database, key):
-        facts.component = frozenset(component)
-        for k in component:
-            facts.clauses[k] = clauses_for(database, k)
-            facts.proven[k] = set()
-        own = {k: facts.clauses[k] for k in component}
-        facts.patterns |= success_patterns(own, facts.patterns)
-        facts.constraints |= size_constraints(own, facts.constraints)
-        changed = True
-        while changed:
-            changed = False
-            for k in component:
-                for pattern in product((T, F), repeat=k[1]):
-                    if pattern not in facts.proven[k] and terminates(k, pattern, facts):
-                        facts.proven[k].add(pattern)
-                        changed = True
-    return facts.proven[key]
+    """The patterns for which ``key`` is in the call set."""
+    calls = CallSet(db(text))
+    return {p for p in product((T, F), repeat=key[1]) if calls.terminates(key, p)}

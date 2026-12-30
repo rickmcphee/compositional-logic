@@ -201,12 +201,18 @@ far more expensive (thesis, chapter 6). Queries in the `.test` files that need
 proved to terminate, given which of its arguments are ground, goes first. The
 proof is the termination analysis of chapter 5, made as goals are met. A goal
 that is not proved takes a fair step, so the answers are the same as under
-`fair`, though they may come in another order. Some queries that never finish
+`fair`, though they may come in another order. Where `fair` is stuck on a
+`not`, this may instead find that another goal fails, and answer `no`. The first query that reaches a
+predicate may pause while it is analysed. Some queries that never finish
 under `fair` then do, such as `qsort X [1,2,3]`.
 
-The analysis is cautious, and two limits show up with the prelude:
+The analysis is cautious, and these limits show:
 
-- A goal whose predicate is a variable, as in `map R`, is not proved yet.
+- A goal whose predicate is a variable, as in `map R`, is not proved yet. So
+  nor is anything built from combinators, such as `geq`, which is `~leq`, or a
+  predicate that uses it.
+- Analysis of one group of mutually recursive predicates has a work budget of a
+  few seconds. A large group is left unproved.
 - A tuple counts as one argument. A tuple with only one part known is treated as
   unknown, and a predicate that moves elements between the parts of a tuple, as
   `reverse` does, is not proved.

@@ -1,3 +1,5 @@
+from itertools import product
+
 import pytest
 from analysis_support import APPEND, PERM, REVERSE, SUBLIST, db
 from test_programs import cases
@@ -6,7 +8,7 @@ from logic.engine import LimitExceeded, Search
 from logic.loader import load
 from logic.parser import parse_query
 from logic.printer import show
-from logic.terms import Const, substitute, variables
+from logic.terms import Const, spine, substitute, variables
 
 
 def run(program, query, strategy="prioritised", limit=200_000):
@@ -88,3 +90,52 @@ def test_same_answers_as_fair(path, query):
     except LimitExceeded:
         pytest.skip("fair does not finish")
     assert _finished(database, query, "prioritised", 200_000) == expected
+
+
+LESS = "less z (s Y)\nless (s X) (s Y) :- less X Y\n"
+
+# The analysis followed one order through each body; the engine may use another.
+EARLIER_GOAL_MORE_GROUND = (
+    LESS
+    + """\
+pick (s z, W)
+p z
+p X :- pick (Y,Z), p Y, less Y X
+r a
+"""
+)
+PROVED_LATER = (
+    LESS
+    + """\
+d (s z)
+p X :- a X Y, less Y X
+a X Y :- d Y, p Y
+r a
+"""
+)
+
+
+@pytest.mark.parametrize("program", [EARLIER_GOAL_MORE_GROUND, PROVED_LATER])
+@pytest.mark.parametrize("query", ["p (s (s z)).", "r X, not (p (s (s z)))."])
+def test_an_order_the_analysis_did_not_expect_still_finishes(program, query):
+    expected, _ = run(program, query, strategy="fair")
+    assert run(program, query, limit=5_000)[0] == expected
+
+
+@pytest.mark.parametrize(
+    "program",
+    [APPEND, REVERSE, SUBLIST, PERM, EARLIER_GOAL_MORE_GROUND, PROVED_LATER],
+)
+def test_every_proved_call_finishes(program):
+    """Run each proved pattern with sample arguments in its ground places."""
+    database = db(program)
+    calls = database.call_set()
+    for name, clauses in database.predicates.items():
+        arity = len(spine(clauses[0][0].head)[1])
+        for pattern in product((True, False), repeat=arity):
+            if not calls.terminates((name, arity), pattern):
+                continue
+            for sample in ["z", "(s (s z))", "[a,b,c]", "(a, b)"]:
+                args = [sample if ground else f"V{i}" for i, ground in enumerate(pattern)]
+                goal = " ".join([name, *args]) + "."
+                list(Search(database, parse_query(goal), strategy="prioritised", limit=20_000))

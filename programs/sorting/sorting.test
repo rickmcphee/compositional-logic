@@ -32,8 +32,8 @@
 %= no
 
 % Quicksort backwards: what sorts to 1,2,3? All six orders, then the search
-% ends. The fair strategy finds one and never finishes; prioritised resolution
-% runs each goal as soon as enough of it is known for it to terminate.
+% ends. The fair strategy finds one and never finishes. Prioritised resolution
+% takes append, which is proved to terminate, ahead of the goals before it.
 %! --strategy prioritised
 ?- qsort X [1,2,3]
 %= X = [1,2,3]
