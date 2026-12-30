@@ -1,7 +1,7 @@
 # A core set of relational combinators
 
 Research notes, 30 December 2026. This proposes what a core set should hold,
-with sources, and compares it with `src/logic/prelude.log`. It changes no code.
+with sources, and compares it with `src/logic/prelude.clp`. It changes no code.
 
 ## Summary
 
@@ -50,7 +50,7 @@ Sources: Mu and Bird §2.1; Mu and Oliveira §3; Oliveira ch. 5; thesis §1.2.
 | product | `R × S`, `[R,S]` in Ruby | side by side | `R \|\| S`, `fst`, `snd` |
 | wiring | `swap`, `lsh`, `rsh`, `fork` | rearrange | same names |
 | injections | `inl`, `inr` | tag a value | - (data only) |
-| case | `[R,S]` | branch on the tag | - (`join` in `cata.log`) |
+| case | `[R,S]` | branch on the tag | - (`join` in `cata.clp`) |
 | sum | `R + S` | map under the tag | - |
 | test (coreflexive) | `p?` | `id` where `p` holds | - |
 | domain, range | `dom R = id ∩ R°·R`, `ran R = dom R°` | where R is defined, what it gives | - |
@@ -68,7 +68,7 @@ are the only essential wiring once meet is available:
 
 | Combinator | Paper notation | Meaning | Here |
 |---|---|---|---|
-| fold | `⦇R⦈` | replace constructors by R | `foldr`, `foldl`; generic `cata` in `cata.log` |
+| fold | `⦇R⦈` | replace constructors by R | `foldr`, `foldl`; generic `cata` in `cata.clp` |
 | unfold | `⦇R⦈°` | build the structure | `~(foldr R C)` |
 | hylomorphism | `⦇R⦈ · ⦇S⦈°` | build, then consume | `foldr R C . ~(foldr S D)` |
 | map, filter | `list R`, `list p?` | on each element | `map`, `filter` |
@@ -79,7 +79,7 @@ Hutton, *A tutorial on the universality and expressiveness of fold*.
 
 A relator must preserve identity, composition and inclusion, and so (for these
 datatypes) commutes with converse. This is what lets one law serve `map`,
-`fst` and the shape functors in `cata.log`.
+`fst` and the shape functors in `cata.clp`.
 
 ### Specification: division and optimisation
 
@@ -105,7 +105,7 @@ Oliveira §4), and `minimum R S` is exactly `S ↾ R`.
 `beside`, `below`, `row`, `col`, `rdl`, `rdr`, and the conjugate
 `R \ S = S°·R·S` (not division, despite the symbol). `map` and the triangle
 `tri` complete the usual set. These are layout combinators rather than core;
-`programs/ruby/ruby.log` already has all but conjugate and triangle. Sources:
+`programs/ruby/ruby.clp` already has all but conjugate and triangle. Sources:
 thesis §1.2; Hutton, definitions 22 to 35; Jones and Sheeran, *Collecting
 Butterflies*.
 
@@ -166,9 +166,9 @@ The algebra is symmetric; execution is not.
 
 ## Probes
 
-Run on 30 December 2026 under `fair`, `prolog` and `prioritised`, with a time
-and resolution cap. These were scratch experiments, not tests in the
-repository.
+Run on 30 December 2026 under `prioritized` (the default, searching breadth
+first), `fair` and `prolog`, with a time and resolution cap. These were scratch
+experiments, not tests in the repository.
 
 | Query | Result |
 |---|---|
@@ -182,15 +182,15 @@ repository.
 | **`star succ X 2`, `closure succ X 2`** | right answers, then **never `no`**, in all three |
 
 The last row is about the existing prelude. `star R = star R . R` run backwards
-from 2 gives 2, 1 and 0, then searches for ever. Cycles and left recursion are the thesis's case for
-tabling (`programs/graph`).
+from 2 gives 2, 1 and 0, then searches for ever. Cycles and left recursion are
+the thesis's case for tabling (`programs/graph`).
 
 ## Recommendation
 
 1. Add `test`, `dom`, `ran` and `under` to the prelude. Small, standard, and
    they make specifications read like the papers. `under` brings a helper,
    `counter`, with it.
-2. Add `either` with `inl`/`inr`, and move `join` in `cata.log` onto it. Do not
+2. Add `either` with `inl`/`inr`, and move `join` in `cata.clp` onto it. Do not
    call it `join`: that is the lattice join, which is `|`.
 3. Leave `power`, `triangle`, `conjugate` and `segment` to programs.
 4. Do not attempt `Λ` or `thin` without first deciding whether the language
