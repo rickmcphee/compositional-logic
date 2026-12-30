@@ -1,7 +1,8 @@
 from itertools import product
 
 import pytest
-from analysis_support import APPEND, PERM, REVERSE, SUBLIST, db
+from analysis_support import APPEND, PERM, REVERSE, SUBLIST, db, load_text
+from test_higher_order import PROVED
 from test_programs import cases
 
 from logic.engine import LimitExceeded, Search
@@ -146,3 +147,17 @@ def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
     program = "q p\np X :- q R, R X, nothing Z"
     assert not db(program).call_set().terminates(("p", 1), (True,))
     assert run(program, "p a.", limit=1_000)[0] == []
+
+
+@pytest.mark.parametrize("program, goal", PROVED)
+def test_proved_higher_order_calls_finish(program, goal):
+    database = load_text(program, prelude=True)
+    search = Search(database, parse_query(goal), strategy="prioritised", limit=20_000)
+    list(search)
+    assert not search.stuck
+
+
+@pytest.mark.parametrize("strategy", ["fair", "prioritised"])
+def test_an_unbound_predicate_is_stuck(strategy):
+    search = Search(load([]), parse_query("map R [1] Y."), strategy=strategy, limit=20_000)
+    assert list(search) == [] and search.stuck

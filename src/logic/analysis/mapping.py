@@ -28,6 +28,8 @@ class Mapping:
         # of each node's term; a node with no term has an unknown of its own
         self.variables = [frozenset((node,)) for node in range(size)]
         self.black = [False] * size
+        # (u, v) -> size(u) - size(v), where the terms alone do not say which is bigger
+        self.empty = {}
         self._spans = [range(size)]
 
     @classmethod
@@ -47,6 +49,9 @@ class Mapping:
                 if difference.is_natural or (-difference).is_natural:
                     mapping.bounds[u, v] = difference
                     mapping.bounds[v, u] = -difference
+                else:
+                    mapping.empty[u, v] = difference
+                    mapping.empty[v, u] = -difference
         return mapping
 
     def nodes(self, i):
@@ -56,11 +61,16 @@ class Mapping:
         other = Mapping(self.size)
         other.bounds = dict(self.bounds)
         other.variables = self.variables
+        other.empty = self.empty
         other.black = list(self.black)
         other._spans = self._spans
         return other
 
     def _bound(self, u, v, bound):
+        # That a difference is at least itself says nothing, and stored it would
+        # keep out a bound that says something.
+        if bound == self.empty.get((u, v)):
+            return
         old = self.bounds.get((u, v))
         if old is None or (bound - old).is_positive:
             self.bounds[u, v] = bound

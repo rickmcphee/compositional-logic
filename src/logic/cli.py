@@ -43,9 +43,34 @@ def _when_proved(patterns):
     return "proved when " + ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
 
 
+def _predicate(key):
+    """``conv leq/2``: a predicate as written, with ``_`` for data inside it."""
+    name, count = key[0], key[1]
+    written = [name]
+    shape = list(key[2]) if len(key) > 2 else []
+    while shape and shape[-1] is None:  # the data after the last predicate
+        shape.pop()
+    work = shape[::-1]
+    while work:
+        entry = work.pop()
+        if entry is None:
+            written.append(" _")
+        elif isinstance(entry, str):
+            written.append(entry)
+        else:
+            inner, entries = entry
+            if entries:
+                written.append(f" ({inner}")
+                work.append(")")
+                work.extend(reversed(entries))
+            else:
+                written.append(f" {inner}")
+    return f"{''.join(written)}/{count}"
+
+
 def _show_calls(search, out):
-    for (name, arity), patterns in search.database.call_set().reached(search.asked).items():
-        out.write(f"{name}/{arity}: {_when_proved(patterns)}\n")
+    for key, patterns in search.database.call_set().reached(search.asked).items():
+        out.write(f"{_predicate(key)}: {_when_proved(patterns)}\n")
 
 
 def _answer_query(search, stdin, out):

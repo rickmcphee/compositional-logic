@@ -116,7 +116,7 @@ def test_show_calls_reports_never_and_what_was_depended_on(analysed):
     _, out = analysed("both [a] Y.\n.\n", "--show-calls", "--limit", "50")
     assert "spin/1: never proved" in out
     assert "both/2: never proved" in out
-    assert "apply/2: never proved" in out
+    assert "apply spin/1: never proved" in out
     assert "join/3:" in out
 
 
@@ -169,3 +169,11 @@ def test_tracing_needs_the_prioritised_strategy(session, capsys, flag):
     with pytest.raises(SystemExit):
         session("p a.\n", flag)
     assert "--strategy prioritised" in capsys.readouterr().err
+
+
+def test_show_calls_names_instances():
+    out = io.StringIO()
+    typed = "geq 1 N.\n.\nfilter (leq 2) [3] Y.\n.\n"
+    cli.main(["--strategy", "prioritised", "--show-calls"], io.StringIO(typed), out)
+    assert "conv leq/2: proved when argument 1 is known, or argument 2" in out.getvalue()
+    assert "filter (leq _)/3: " in out.getvalue()

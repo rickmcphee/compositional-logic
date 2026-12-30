@@ -9,7 +9,7 @@ from itertools import product
 from .budget import Budget, Exhausted
 from .constraints import size_constraints
 from .instantiation import success_patterns
-from .program import MAX_ARITY, clauses_for, components, literal
+from .program import MAX_ARITY, TooMany, clauses_for, components, literal
 from .termination import Facts, terminates
 
 BUDGET = 30_000_000  # units of work for one component; a few seconds
@@ -21,13 +21,19 @@ class CallSet:
         self.patterns = {}  # key -> success patterns
         self.constraints = {}  # key -> size constraints
         self.proven = {}  # key -> patterns known to terminate
+        self.too_many = set()  # roots leading to too many instances to analyse
 
     def terminates(self, key, pattern):
         """Is every call of ``key`` with these arguments ground known to end?"""
-        if key[1] > MAX_ARITY:
+        if key[1] > MAX_ARITY or key in self.too_many:
             return False
         if key not in self.proven:
-            for component in components(self.database, key):
+            try:
+                found = components(self.database, key)
+            except TooMany:
+                self.too_many.add(key)
+                return False
+            for component in found:
                 if component[0] not in self.proven:
                     self._analyse(component)
         return pattern in self.proven[key]
@@ -40,16 +46,18 @@ class CallSet:
         """
         found = set()
         for key in keys:
-            if key[1] > MAX_ARITY:
+            if key[1] > MAX_ARITY or key in self.too_many:
                 found.add(key)
+                continue
             for component in components(self.database, key):
                 found.update(other for other in component if other in self.proven)
-        plain = sorted(key for key in found if len(key) == 2)  # instances: not yet named
-        return {key: _least(self.proven.get(key, ())) for key in plain}
+        # shapes hold None, which does not sort against them
+        ordered = sorted(found, key=lambda key: (key[0], key[1], repr(key[2:])))
+        return {key: _least(self.proven.get(key, ())) for key in ordered}
 
     def is_callable(self, goal):
         """May prioritised resolution prefer ``goal``?"""
-        found = literal(goal, {})
+        found = literal(goal, self.database.predicate_positions())
         if found.key is None or (found.negated and not goal.ground):
             return False
         return self.terminates(found.key, tuple(arg.ground for arg in found.args))
