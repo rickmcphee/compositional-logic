@@ -90,7 +90,7 @@ class Mapping:
     def propagate(self, budget=None):
         """Close the bounds and the colours; False if the sizes are impossible."""
         bounds, size = self.bounds, self.size
-        work = 0  # the arithmetic, which grows fast with the variables in the sizes
+        work = 0  # the arithmetic, far dearer once the sizes have many variables
         for k in range(size):
             for u in range(size):
                 first = bounds.get((u, k))
@@ -99,7 +99,7 @@ class Mapping:
                 for v in range(size):
                     second = bounds.get((k, v))
                     if second is not None:
-                        work += (1 + len(first.variables) + len(second.variables)) ** 2
+                        work += 1 + max(0, len(first.variables) + len(second.variables) - 4) ** 3
                         self._bound(u, v, first + second)
         if budget is not None:
             budget.spend(work)

@@ -18,8 +18,8 @@ from .program import (
 from .termination import Facts, terminates
 from .tuples import every_pattern, expand, expand_pattern
 
-BUDGET = 40_000_000  # units of work for one component; a few seconds
-ALLOWANCE = 60_000_000  # units for all that one query asks about
+BUDGET = 30_000_000  # units of work for one component; a few seconds
+ALLOWANCE = 45_000_000  # units for all that one query asks about
 _VISIT = 10_000  # units to find the components of one predicate
 
 
