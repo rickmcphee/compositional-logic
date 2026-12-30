@@ -7,65 +7,39 @@ and kept for later questions.
 from .budget import Budget, Exhausted
 from .constraints import size_constraints
 from .instantiation import success_patterns
-from .program import MAX_ARITY, TooMany, clauses_for, components, literal
+from .program import (
+    MAX_ARITY,
+    MAX_INSTANCES,
+    TooMany,
+    clauses_for,
+    components,
+    literal,
+)
 from .termination import Facts, terminates
-from .tuples import every_pattern, expand_pattern
+from .tuples import every_pattern, expand, expand_pattern
 
 BUDGET = 30_000_000  # units of work for one component; a few seconds
+ALLOWANCE = 45_000_000  # units for all that one query asks about
+_VISIT = 10_000  # units to find the components of one predicate
 
 
-class CallSet:
-    def __init__(self, database):
-        self.database = database
+class _Analysis:
+    """The call set worked out with one view of the arguments."""
+
+    def __init__(self, layout):
+        self.layout = layout  # key -> which arguments the parts are seen of
         self.patterns = {}  # key -> success patterns
         self.constraints = {}  # key -> size constraints
         self.proven = {}  # key -> patterns known to terminate
-        self.too_many = set()  # roots leading to too many instances to analyse
+        self.given_up = set()  # predicates not to be tried again
+        self.too_dear = set()  # written off: analysing them ran out of budget
 
-    def terminates(self, key, pattern):
-        """Is every call of ``key`` with these arguments ground known to end?"""
-        if key[1] > MAX_ARITY or key in self.too_many:
-            return False
-        if key not in self.proven:
-            try:
-                found = components(self.database, key)
-            except TooMany:
-                self.too_many.add(key)
-                return False
-            for component in found:
-                if component[0] not in self.proven:
-                    self._analyse(component)
-        return pattern in self.proven[key]
+    def analyse(self, database, component, allowance):
+        """Add ``component`` to what is known.
 
-    def reached(self, keys):
-        """What has been found out about ``keys`` and all they depend on.
-
-        Gives each predicate the least ground patterns proved for it; a pattern
-        more ground than one of those is proved too.  Nothing is analysed here.
+        False, with nothing recorded, if the query's ``allowance`` ran out.
         """
-        found = set()
-        for key in keys:
-            if key[1] > MAX_ARITY or key in self.too_many:
-                found.add(key)
-                continue
-            for component in components(self.database, key):
-                found.update(other for other in component if other in self.proven)
-        # shapes hold None, which does not sort against them
-        ordered = sorted(found, key=lambda key: (key[0], key[1], repr(key[2:])))
-        return {key: _least(self.proven.get(key, ())) for key in ordered}
-
-    def is_callable(self, goal):
-        """May prioritised resolution prefer ``goal``?"""
-        found = literal(goal, self.database.predicate_positions())
-        if found.key is None or (found.negated and not goal.ground):
-            return False
-        if found.key[1] > MAX_ARITY:
-            return False
-        parts = self.database.layout(found.key)
-        return self.terminates(found.key, expand_pattern(parts, found.args))
-
-    def _analyse(self, component):
-        clauses = {key: clauses_for(self.database, key) for key in component}
+        clauses = {key: clauses_for(database, key, self.layout) for key in component}
         below = {
             goal.key
             for alternatives in clauses.values()
@@ -73,7 +47,7 @@ class CallSet:
             for goal in body
             if goal.key in self.proven
         }
-        budget = Budget(BUDGET)
+        budget = Budget(BUDGET, within=allowance)
         try:
             patterns = {key: self.patterns[key] for key in below}
             patterns |= success_patterns(clauses, patterns, budget)
@@ -83,7 +57,11 @@ class CallSet:
             proven |= {key: set(self._every(key)) for key in component}
             facts = Facts(clauses, patterns, constraints, proven, frozenset(component), budget)
             self._prove(component, facts)
-        except Exhausted:  # claim nothing, and assume anything of its successes
+        except Exhausted:
+            if allowance.units < 0:
+                return False
+            self.too_dear.update(component)
+            # claim nothing, and assume anything of its successes
             patterns = {key: frozenset(self._every(key)) for key in component}
             constraints = {key: frozenset({frozenset()}) for key in component}
             proven = {key: set() for key in component}
@@ -92,9 +70,10 @@ class CallSet:
         self.patterns.update({key: patterns[key] for key in component})
         self.constraints.update({key: constraints[key] for key in component})
         self.proven.update({key: proven[key] for key in component})
+        return True
 
     def _every(self, key):
-        return every_pattern(self.database.layout(key))
+        return every_pattern(self.layout(key))
 
     def _prove(self, component, facts):
         """Start by claiming every pattern, and drop those that fail the test.
@@ -112,6 +91,123 @@ class CallSet:
                     if pattern in claimed and not terminates(key, pattern, facts):
                         claimed -= {less for less in claimed if _covers(less, pattern)}
                         changed = True
+
+
+class CallSet:
+    """Two analyses: arguments whole, and with the parts of tuples seen.
+
+    Each is sound by itself, so what either proves is proved.  Seeing parts
+    proves what whole arguments cannot, but costs more and can lose a proof, so
+    it is tried second.
+    """
+
+    def __init__(self, database):
+        self.database = database
+        self.whole = _Analysis(lambda key: (None,) * key[1])
+        self.parts = _Analysis(database.layout)
+        self.too_many = set()  # roots leading to too many instances to analyse
+        self._components = {}  # root -> its components
+        self.new_query()
+
+    def new_query(self):
+        """Give the query about to run its share of analysis."""
+        self.allowance = Budget(ALLOWANCE)
+
+    def terminates(self, key, pattern):
+        """Is every call of ``key`` with these arguments ground known to end?"""
+        if key[1] > MAX_ARITY:
+            return False
+        if self._ask(self.whole, key, pattern):
+            return True
+        lifted = expand(self.database.layout(key), pattern, lambda ground: (ground, ground))
+        return self._ask(self.parts, key, lifted)
+
+    def is_callable(self, goal):
+        """May prioritised resolution prefer ``goal``?"""
+        found = literal(goal, self.database.predicate_positions())
+        if found.key is None or (found.negated and not goal.ground):
+            return False
+        if found.key[1] > MAX_ARITY:
+            return False
+        if self._ask(self.whole, found.key, tuple(arg.ground for arg in found.args)):
+            return True
+        layout = self.database.layout(found.key)
+        return self._ask(self.parts, found.key, expand_pattern(layout, found.args))
+
+    def _ask(self, analysis, key, pattern):
+        if key in self.too_many or key in analysis.given_up:
+            return False
+        if key not in analysis.proven and not self._analyse(analysis, key):
+            return False
+        return pattern in analysis.proven[key]
+
+    def _analyse(self, analysis, key):
+        """Analyse all that ``key`` depends on.  False if that was given up."""
+        if self.allowance.units <= 0:
+            return False
+        try:
+            found = self._found(key)
+            if analysis is self.parts and not self._worth_seeing(found):
+                analysis.given_up.add(key)
+                return False
+            for component in found:
+                if component[0] not in analysis.proven and not analysis.analyse(
+                    self.database, component, self.allowance
+                ):
+                    return False
+        except Exhausted:  # the allowance ran out between components
+            return False
+        return True
+
+    def _worth_seeing(self, found):
+        """Can the parts of tuples add anything, at a price worth paying?"""
+        members = [key for component in found for key in component]
+        if any(key in self.whole.too_dear for key in members):
+            return False  # seeing parts only costs more
+        return any(any(self.database.layout(key)) for key in members)
+
+    def _found(self, root):
+        if root not in self._components:
+            try:
+                found = components(self.database, root)
+            except TooMany:
+                self.too_many.add(root)
+                self.allowance.spend(MAX_INSTANCES * _VISIT)
+                raise Exhausted from None
+            self.allowance.spend(_VISIT * sum(len(component) for component in found))
+            self._components[root] = found
+        return self._components[root]
+
+    def reached(self, keys):
+        """What has been found out about ``keys`` and all they depend on.
+
+        Gives each predicate the least ground patterns proved for it; a pattern
+        more ground than one of those is proved too.  Nothing is analysed here.
+        """
+        found = {}
+        for key in keys:
+            if key[1] <= MAX_ARITY and key not in self.too_many:
+                try:
+                    for component in self._components.get(key) or components(self.database, key):
+                        for other in component:
+                            if other in self.whole.proven or other in self.parts.proven:
+                                found[other] = self._proved(other)
+                    continue
+                except TooMany:
+                    pass
+            found[key] = []
+        # shapes hold None, which does not sort against them
+        ordered = sorted(found, key=lambda key: (key[0], key[1], repr(key[2:])))
+        return {key: _least(found[key]) for key in ordered}
+
+    def _proved(self, key):
+        """What either analysis proves, over the arguments and their parts."""
+        layout = self.database.layout(key)
+        lifted = (
+            expand(layout, pattern, lambda ground: (ground, ground))
+            for pattern in self.whole.proven.get(key, ())
+        )
+        return {*self.parts.proven.get(key, ()), *lifted}
 
 
 def _least(patterns):

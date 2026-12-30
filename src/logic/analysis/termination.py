@@ -143,7 +143,7 @@ class _Test:
             self.facts.budget.mapping(mapping.size)
             mapping.relate(mapping.nodes(0), query.relations)
             mapping.blacken(mapping.nodes(0), query.pattern)
-            if body and mapping.propagate():
+            if body and mapping.propagate(self.facts.budget):
                 self.pending.append((mapping, query, body, frozenset()))
 
     def select(self, mapping, body, taken):
@@ -175,7 +175,7 @@ class _Test:
                 more = mapping.copy()
                 more.blacken(nodes, pattern)
                 self.facts.budget.mapping(more.size)
-                if more.propagate():
+                if more.propagate(self.facts.budget):
                     self.call(more, query, goal, nodes)
 
     def step(self, mapping, query, body, taken):
@@ -200,7 +200,7 @@ class _Test:
             after.relate(nodes, constraint)
             after.blacken(nodes, pattern)
             self.facts.budget.mapping(after.size)
-            if after.propagate():
+            if after.propagate(self.facts.budget):
                 self.pending.append((after, query, body, taken))
                 if len(self.pending) + self.steps > MAX_STEPS:
                     raise _Failed

@@ -114,6 +114,8 @@ class Search:
         self.order = order
         self.limit = limit
         self.trace = trace
+        if strategy == "prioritised":
+            database.call_set().new_query()
         self.asked = set()  # predicates the call set was asked about
         self.resolutions = 0
         self.fair_steps = 0  # resolutions of goals not known to terminate
