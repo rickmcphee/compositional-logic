@@ -1,4 +1,4 @@
-from analysis_support import T
+from analysis_support import F, T
 
 from logic.analysis.mapping import Mapping, Relation
 from logic.analysis.norm import Norm, term_size
@@ -57,3 +57,9 @@ def test_a_copy_is_independent():
     copy.blacken(copy.nodes(0), (T,))
     assert copy.propagate() and m.propagate()
     assert m.pattern(m.nodes(0)) != copy.pattern(copy.nodes(0))
+
+
+def test_a_new_mapping_knows_nothing():
+    m = Mapping(2)
+    assert m.propagate()
+    assert m.pattern(range(2)) == (F, F)

@@ -22,7 +22,7 @@ def test_clause_relating_nothing_is_kept():
 
 def test_too_many_combinations_give_up():
     body = ", ".join("append A B C" for _ in range(7))
-    assert 2**7 > MAX_CONSTRAINTS
+    assert MAX_CONSTRAINTS < 2**7
     assert constraints(APPEND + f"many N N :- {body}", ("many", 2)) == {frozenset()}
 
 

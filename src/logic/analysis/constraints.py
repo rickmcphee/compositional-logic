@@ -13,7 +13,7 @@ from .mapping import Mapping
 MAX_CONSTRAINTS = 64
 MAX_NODES = 32  # arguments in one clause; closing a mapping costs their cube
 
-_UNRELATED = frozenset({frozenset()})
+_UNRELATED: frozenset = frozenset({frozenset()})
 
 
 def size_constraints(clauses, known):

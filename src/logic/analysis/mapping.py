@@ -18,14 +18,15 @@ _ONE = Norm(1, frozenset())
 class Relation:
     left: int
     right: int
-    kind: str  # "=" (with left < right) or ">"
+    kind: str  # "=" (with left < right), ">", or ">=" to add a bound of zero
 
 
 class Mapping:
     def __init__(self, size):
         self.size = size
         self.bounds = {}  # (u, v) -> a lower bound of size(u) - size(v)
-        self.variables = [frozenset()] * size  # of each node's term
+        # of each node's term; a node with no term has an unknown of its own
+        self.variables = [frozenset((node,)) for node in range(size)]
         self.black = [False] * size
         self._spans = [range(size)]
 
@@ -68,10 +69,8 @@ class Mapping:
         """Add ``relations``, whose positions index into ``nodes``."""
         for relation in relations:
             u, v = nodes[relation.left], nodes[relation.right]
-            if relation.kind == ">":
-                self._bound(u, v, _ONE)
-            else:
-                self._bound(u, v, _ZERO)
+            self._bound(u, v, _ONE if relation.kind == ">" else _ZERO)
+            if relation.kind == "=":
                 self._bound(v, u, _ZERO)
 
     def blacken(self, nodes, pattern):
