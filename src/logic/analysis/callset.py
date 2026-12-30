@@ -44,11 +44,12 @@ class CallSet:
                 found.add(key)
             for component in components(self.database, key):
                 found.update(other for other in component if other in self.proven)
-        return {key: _least(self.proven.get(key, ())) for key in sorted(found)}
+        plain = sorted(key for key in found if len(key) == 2)  # instances: not yet named
+        return {key: _least(self.proven.get(key, ())) for key in plain}
 
     def is_callable(self, goal):
         """May prioritised resolution prefer ``goal``?"""
-        found = literal(goal)
+        found = literal(goal, {})
         if found.key is None or (found.negated and not goal.ground):
             return False
         return self.terminates(found.key, tuple(arg.ground for arg in found.args))

@@ -117,7 +117,7 @@ class Search:
         if self.strategy == "prioritised":
             calls = self.database.call_set()
             for index, goal in enumerate(goals):
-                key = literal(goal).key
+                key = literal(goal, {}).key
                 if key is not None:
                     self.asked.add(key)  # first, in case the analysis is interrupted
                 if calls.is_callable(goal):
