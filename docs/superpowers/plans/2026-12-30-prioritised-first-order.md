@@ -32,8 +32,8 @@
 ## Shared vocabulary
 
 ```python
-Key = tuple[str, int]          # predicate name and number of arguments
-Pattern = tuple[bool, ...]     # True = that argument is ground
+Key = tuple[str, int]  # predicate name and number of arguments
+Pattern = tuple[bool, ...]  # True = that argument is ground
 ```
 
 In tests, `T, F = True, False`, and `db(text) = Database(parse_program(text))`. Put both in `tests/analysis_support.py`, with these programs:
@@ -81,16 +81,19 @@ PERM:     APPEND +  perm nil nil
 def terms(query):  # the arguments of each goal
     return [spine(goal)[1] for goal in parse_query(query)]
 
+
 def test_term_size():
-    (s, nil, cell), = terms("p 2 nil (A:X).")
+    ((s, nil, cell),) = terms("p 2 nil (A:X).")
     assert term_size(s) == Norm(2, frozenset())
     assert term_size(nil) == Norm(0, frozenset())
     assert term_size(cell).constant == 2
 
+
 def test_difference_has_one_direction():
-    (cell, tail), = terms("p (A:X) X.")
+    ((cell, tail),) = terms("p (A:X) X.")
     assert (term_size(cell) - term_size(tail)).is_positive
     assert not (term_size(tail) - term_size(cell)).is_natural
+
 
 def test_tail_is_smaller_and_becomes_ground():
     m = Mapping.of(terms("p (A:X), q X."))
@@ -99,16 +102,19 @@ def test_tail_is_smaller_and_becomes_ground():
     assert m.pattern(m.nodes(1)) == (T,)
     assert Relation(0, 1, ">") in m.relations([0, 1])
 
+
 def test_contradiction_is_inconsistent():
     m = Mapping.of(terms("p (s X), q X."))
     m.relate([1, 0], [Relation(0, 1, ">")])
     assert not m.propagate()
+
 
 def test_equalities_chain():
     m = Mapping.of(terms("p X Z, q X Z."))
     m.relate(m.nodes(1), [Relation(0, 1, "=")])
     assert m.propagate()
     assert m.relations(m.nodes(0)) == {Relation(0, 1, "=")}
+
 
 def test_exact_and_relational_bounds_add():
     m = Mapping.of(terms("p (s (s X)) (s Y), q X Y."))
@@ -148,23 +154,28 @@ def test_exact_and_relational_bounds_add():
 def test_dependencies_come_first():
     assert components(db(REVERSE), ("reverse", 2)) == [[("append", 3)], [("reverse", 2)]]
 
+
 def test_mutual_recursion_is_one_component():
     program = "even z\neven (s N) :- odd N\nodd (s N) :- even N"
     (only,) = components(db(program), ("even", 1))
     assert set(only) == {("even", 1), ("odd", 1)}
 
+
 def test_negated_goal_is_a_dependency():
     program = "p X :- not (q X)\nq a"
     assert components(db(program), ("p", 1)) == [[("q", 1)], [("p", 1)]]
+
 
 def test_definition_is_expanded_per_arity():
     program = db("f = g\ng a b\ng a b c")
     assert components(program, ("f", 2)) == [[("g", 2)], [("f", 2)]]
     assert components(program, ("f", 3)) == [[("g", 3)], [("f", 3)]]
 
+
 def test_arity_is_capped():
     found = components(db("loop = loop a"), ("loop", 0))
     assert max(arity for part in found for _, arity in part) == MAX_ARITY
+
 
 def test_long_chain_does_not_recurse():
     program = "\n".join(f"p{i} X :- p{i + 1} X" for i in range(3000)) + "\np3000 a"
@@ -200,24 +211,29 @@ def test_long_chain_does_not_recurse():
 - [ ] **Step 1: Write the failing tests** (a helper runs the functions over `components` in order)
 
 ```python
-def test_append_success_patterns():   # thesis, section 5.6.2
+def test_append_success_patterns():  # thesis, section 5.6.2
     assert patterns(APPEND, ("append", 3)) == {(T, T, T), (T, F, F), (F, T, F), (F, F, F)}
+
 
 def test_reverse_success_patterns():
     assert patterns(REVERSE, ("reverse", 2)) == {(T, T), (F, F)}
 
+
 def test_variable_headed_goal_allows_anything():
     assert patterns("call R X :- R X", ("call", 2)) == {(T, T), (T, F), (F, T), (F, F)}
+
 
 def test_many_variables_give_every_pattern():
     many = " ".join(f"V{i}" for i in range(17))
     assert patterns(f"wide X :- eq (f {many})\neq A", ("wide", 1)) == {(T,), (F,)}
 
-def test_append_constraints():        # thesis, section 5.6.4
+
+def test_append_constraints():  # thesis, section 5.6.4
     assert constraints(APPEND, ("append", 3)) == {
         frozenset({Relation(1, 2, "=")}),
         frozenset({Relation(2, 1, ">")}),
     }
+
 
 def test_clause_relating_nothing_is_kept():
     program = "q X X\nq X Y :- r X Y\nr A B"
@@ -259,45 +275,56 @@ def test_clause_relating_nothing_is_kept():
 ```python
 ALL2 = {(a, b) for a in (T, F) for b in (T, F)}
 
-def test_append():
-    assert proven(APPEND, ("append", 3)) == {
-        p for p in product((T, F), repeat=3) if p[0] or p[2]
-    }
 
-def test_reverse_is_proved_forwards_only():      # thesis, section 6.1
+def test_append():
+    assert proven(APPEND, ("append", 3)) == {p for p in product((T, F), repeat=3) if p[0] or p[2]}
+
+
+def test_reverse_is_proved_forwards_only():  # thesis, section 6.1
     assert proven(REVERSE, ("reverse", 2)) == {(T, F), (T, T)}
 
-def test_sublist():                              # thesis, section 5.6.6
+
+def test_sublist():  # thesis, section 5.6.6
     assert proven(SUBLIST, ("sublist", 2)) == {(F, T), (T, T)}
 
-def test_perm():                                 # thesis, section 6.3
+
+def test_perm():  # thesis, section 6.3
     assert proven(PERM, ("perm", 2)) == {(T, F), (T, T)}
+
 
 def test_mutual_recursion():
     program = "even z\neven (s N) :- odd N\nodd (s N) :- even N"
     assert proven(program, ("even", 1)) == {(T,)}
 
-@pytest.mark.parametrize("program", [
-    "p X :- p X",
-    "p z\np X :- p (s X)",
-    "p X :- q X\nq X :- p X",
-    "p X :- not (p X)",
-    "p X :- not (e Y)\ne a",
-])
+
+@pytest.mark.parametrize(
+    "program",
+    [
+        "p X :- p X",
+        "p z\np X :- p (s X)",
+        "p X :- q X\nq X :- p X",
+        "p X :- not (p X)",
+        "p X :- not (e Y)\ne a",
+    ],
+)
 def test_loops_and_floundering_are_not_proved(program):
     assert proven(program, ("p", 1)) == set()
+
 
 def test_left_recursion_is_not_proved():
     program = "edge a b\npath X Y :- path X Z, edge Z Y\npath X Y :- edge X Y"
     assert proven(program, ("path", 2)) == set()
     assert proven(program, ("edge", 2)) == ALL2
 
+
 def test_recursion_through_negation_can_descend():
     assert proven("p z\np (s X) :- not (p X)", ("p", 1)) == {(T,)}
+
 
 def test_higher_order_is_not_proved_yet():
     program = "map R nil nil\nmap R (A:X) (B:Y) :- R A B, map R X Y"
     assert proven(program, ("map", 3)) == set()
+
 
 def test_undefined_predicate_terminates():
     assert proven("p X :- nothing X", ("p", 1)) == {(T,), (F,)}
@@ -334,21 +361,26 @@ def test_goals():
     assert not calls.is_callable(open_)
     assert not calls.is_callable(negated)
 
+
 def test_interrupted_analysis_leaves_nothing_behind(monkeypatch):
     calls = CallSet(db(REVERSE))
     real = callset.terminates
+
     def interrupt(*args):
         monkeypatch.setattr(callset, "terminates", real)
         raise KeyboardInterrupt
+
     monkeypatch.setattr(callset, "terminates", interrupt)
     with pytest.raises(KeyboardInterrupt):
         calls.terminates(("reverse", 2), (T, F))
     assert calls.terminates(("reverse", 2), (T, F))
     assert not calls.terminates(("reverse", 2), (F, T))
 
+
 def test_past_the_caps_is_not_proved():
     args = " ".join("a" for _ in range(9))
     assert not CallSet(db(f"wide {args}")).terminates(("wide", 9), (T,) * 9)
+
 
 def test_many_branches_give_up():
     body = ", ".join("append A B C" for _ in range(9))
@@ -384,33 +416,44 @@ def run(program, query, strategy="prioritised", limit=200_000):
     search = Search(db(program), parse_query(query), strategy=strategy, limit=limit)
     return list(search), search
 
+
 def lst(n):
     return ":".join("abcdefghijklmno"[:n]) + ":nil"
 
-@pytest.mark.parametrize("program, query, sizes, counts", [   # gnuplot/misc.log/*/priority-*.dat
-    (REVERSE, "reverse ({}) Y.", (5, 10, 15), (42, 132, 272)),
-    (REVERSE, "reverse X ({}).", (5, 10, 15), (54, 154, 304)),
-    (PERM, "perm ({}) Y.", (2, 3, 4), (20, 58, 228)),
-    (PERM, "perm X ({}).", (2, 3, 4), (38, 136, 576)),
-])
+
+@pytest.mark.parametrize(
+    "program, query, sizes, counts",
+    [  # gnuplot/misc.log/*/priority-*.dat
+        (REVERSE, "reverse ({}) Y.", (5, 10, 15), (42, 132, 272)),
+        (REVERSE, "reverse X ({}).", (5, 10, 15), (54, 154, 304)),
+        (PERM, "perm ({}) Y.", (2, 3, 4), (20, 58, 228)),
+        (PERM, "perm X ({}).", (2, 3, 4), (38, 136, 576)),
+    ],
+)
 def test_thesis_counts(program, query, sizes, counts):
     assert tuple(run(program, query.format(lst(n)))[1].resolutions for n in sizes) == counts
 
-@pytest.mark.parametrize("program, query", [
-    (APPEND, "append (1:nil) Y Z."),
-    (APPEND, "append X Y [1,2,3]."),
-    (REVERSE, "reverse [1,2,3] Y."),
-    (SUBLIST, "sublist X [1,2,3]."),
-    (PERM, "perm [1,2,3] Y."),
-])
+
+@pytest.mark.parametrize(
+    "program, query",
+    [
+        (APPEND, "append (1:nil) Y Z."),
+        (APPEND, "append X Y [1,2,3]."),
+        (REVERSE, "reverse [1,2,3] Y."),
+        (SUBLIST, "sublist X [1,2,3]."),
+        (PERM, "perm [1,2,3] Y."),
+    ],
+)
 def test_proved_goals_take_no_fair_step(program, query):
     _, search = run(program, query)
     assert search.fair_steps == 0
+
 
 @pytest.mark.parametrize("query", ["X a.", "not (p X)."])
 def test_stuck_is_not_no(query):
     answers, search = run("p a", query)
     assert answers == [] and search.stuck
+
 
 def test_loop_beside_a_failure_still_finishes():
     answers, _ = run("loop X :- loop X\nfail a", "loop X, fail b.")
