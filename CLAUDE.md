@@ -21,6 +21,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/layout.py`: where clauses end
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
 - `src/logic/engine.py`: resolution, goal selection, negation
+- `src/logic/analysis/`: termination analysis for `--strategy prioritised`
 - `src/logic/loader.py`, `prelude.log`: the standard prelude and loading
 - `src/logic/cli.py`: the `# :-` prompt
 - `programs/<name>/`: `<name>.log` plus `<name>.test` (`prelude` has only the test)
@@ -31,6 +32,8 @@ Run all four checks before saying work is done. CI runs the same ones.
 - Never recurse over terms or proofs; use an explicit stack. Long lists and deep
   negation must not raise `RecursionError`.
 - Unification keeps the occurs check.
+- Prioritised resolution prefers a goal only if the analysis proves it
+  terminates. When in doubt it does not.
 - A negated goal runs only when ground. A query that cannot proceed is "stuck",
   never "no".
 - Resolutions are counted per clause tried; `tests/test_thesis.py` pins counts.

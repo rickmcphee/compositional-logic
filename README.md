@@ -29,7 +29,7 @@ Enter shows the next answer and `.` stops.
 
 | Option | Values |
 |---|---|
-| `--strategy` | `fair` (default), `prolog` |
+| `--strategy` | `fair` (default), `prolog`, `prioritised` |
 | `--search` | `depth` (default), `breadth` |
 | `--limit` | stop a query after this many resolutions |
 | `--no-prelude` | do not load the standard prelude |
@@ -189,11 +189,27 @@ queries to try. The test suite checks every answer in the `.test` files.
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
 | Fair tabled resolution (thesis chapter 4) | not started |
-| Prioritised fair resolution (chapter 5) | not started |
+| Prioritised fair resolution (chapter 5) | first-order programs |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
 far more expensive (thesis, chapter 6). Queries in the `.test` files that need
 `--strategy prolog` say so.
+
+### Prioritised resolution
+
+`--strategy prioritised` is fair resolution, except that the leftmost goal
+proved to terminate, given which of its arguments are ground, goes first. The
+proof is the termination analysis of chapter 5, made as goals are met. A goal
+that is not proved takes a fair step, so the answers are the same as under
+`fair`, though they may come in another order. Some queries that never finish
+under `fair` then do, such as `qsort X [1,2,3]`.
+
+The analysis is cautious, and two limits show up with the prelude:
+
+- A goal whose predicate is a variable, as in `map R`, is not proved yet.
+- A tuple counts as one argument. A tuple with only one part known is treated as
+  unknown, and a predicate that moves elements between the parts of a tuple, as
+  `reverse` does, is not proved.
 
 ## Development
 
