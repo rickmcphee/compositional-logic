@@ -1,18 +1,18 @@
 % Relational queries.  Start with:  logic programs/relations/relations.clp
 
 % Composition: parent then parent.
-?- grandparent ann Y
+?- grandparent ann = Y
 %= Y = dan
 %= Y = eve
 %= no
 
 % Converse: who is dan a child of?
-?- child dan P
+?- child dan = P
 %= P = bob
 %= no
 
 % Closure: all of ann's descendants.
-?- ancestor ann Y
+?- ancestor ann = Y
 %= Y = bob
 %= Y = cat
 %= Y = dan
@@ -21,7 +21,7 @@
 
 % The same under fair, which searches depth first: one line at a time.
 %! --strategy fair
-?- ancestor ann Y
+?- ancestor ann = Y
 %= Y = bob
 %= Y = dan
 %= Y = cat
@@ -29,7 +29,7 @@
 %= no
 
 % Intersection and complement: siblings share a parent and differ.
-?- sibling bob Y
+?- sibling bob = Y
 %= Y = cat
 %= no
 

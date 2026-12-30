@@ -5,17 +5,22 @@
 program: clause*
 query:   ("#" ":-" | "?-")? goals END?
 
-clause: apply END               -> fact
-      | apply ":-" goals END    -> rule
-      | apply "=" term END      -> definition
-goals:  (apply ("," apply)*)?
+clause: apply END                       -> fact
+      | apply "if" goals END            -> rule
+      | apply "=" term END              -> output_fact
+      | apply "=" term "if" goals END   -> output_rule
+      | apply "==" term END             -> definition
+goals:  (goal ("," goal)*)?
+?goal:  apply
+      | apply "=" term                  -> equation
+      | cell COMPARE cell               -> comparison
 terms:  term ("," term)*
 
 // operator expressions
-?term:    meet    | term "|" meet       -> cup        // union
-?meet:    chain   | meet "&" chain      -> cap        // intersection
+?term:    meet    | term "||" meet      -> cup        // union
+?meet:    chain   | meet "&&" chain     -> cap        // intersection
 ?chain:   side    | chain "." side      -> after      // composition: right side first
-?side:    apply   | apply "||" side     -> par        // side by side
+?side:    apply   | apply "|" side      -> par        // side by side
 
 // application: goals and clause heads stop here
 ?apply:   infix   | infix OP            -> section
@@ -25,11 +30,13 @@ terms:  term ("," term)*
 ?infix:   cell    | infix OP cell       -> op         // R $name S
 
 // single arguments
-?cell:    prefix  | prefix ":" cell     -> cons
+?cell:    sum     | sum ":" cell        -> cons
+?sum:     product | sum ADD product     -> arithmetic
+?product: prefix  | product MUL prefix  -> arithmetic
 ?prefix:  postfix | "~" prefix          -> conv       // converse
 ?postfix: closed  | NUMBER              -> number
-?closed:  atom    | closed "*"          -> star
-                  | closed "+"          -> closure
+?closed:  atom    | closed STAR         -> star
+                  | closed PLUS         -> closure
 
 ?atom: VAR                              -> var
      | NAME                             -> name
@@ -39,9 +46,20 @@ terms:  term ("," term)*
      | "(" term ("," term)+ ")"         -> pair
      | "[" terms? "]"                   -> list
 
-IF:       ":-"
-PARALLEL: "||"
+IF:       "if"
+ARROW:    ":-"                                        // only the query prompt's
+DEFINE:   "=="
+COMPARE:  "<=" | ">=" | "<" | ">"
+AND:      "&&"
+OR:       "||"
+SIDE:     "|"
 DOT:      "."
+// A `*` or `+` is postfix if it touches what is on its left, and no operand on
+// its right.  Otherwise it is arithmetic.
+STAR.3:   /(?<=[A-Za-z0-9_!)\]*+])\*(?![A-Za-z0-9_(\["'~])/
+PLUS.3:   /(?<=[A-Za-z0-9_!)\]*+])\+(?![A-Za-z0-9_(\["'~])/
+MUL:      "*" | "/"
+ADD:      "+" | "-"
 OP:       /\$[ \t]*[a-z][A-Za-z0-9_!]*/
 VAR:      /[A-Z][A-Za-z0-9_]*/
 NAME:     /[a-z][A-Za-z0-9_!]*/

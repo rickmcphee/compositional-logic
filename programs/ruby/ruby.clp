@@ -7,38 +7,38 @@
 
 %%%% Wiring %%%%
 
-apl = cons                                      % attach on the left
-apr (X,A) = append (X,[A])                      % attach on the right
+apl == cons                                     % attach on the left
+apr (X,A) == append (X,[A])                     % attach on the right
 
 
 %%%% Laying circuits out %%%%
 
 % R beside S: two circuits side by side, joined by one horizontal wire.
-R $beside S = rsh . snd S . lsh . fst R . rsh
+R $beside S == rsh . snd S . lsh . fst R . rsh
 
 % R below S: the same, stacked vertically.
-R $below S = ~(~R $beside ~S)
+R $below S == ~(~R $beside ~S)
 
 % A row or column of copies of R, as long as its input.
-row R = fst wrap . R . snd ~wrap
-row R = fst apl . R $beside (row R) . snd ~apl
-col R = ~(row ~R)
+row R == fst wrap . R . snd ~wrap
+row R == fst apl . R $beside (row R) . snd ~apl
+col R == ~(row ~R)
 
 % Reductions: a row or column that keeps only the final carry.
-rdl R = outr . row (~outr . R)
-rdr R = outl . col (~outl . R)
+rdl R == outr . row (~outr . R)
+rdr R == outl . col (~outl . R)
 
 
 %%%% Circuits %%%%
 
-adder = add                                     % (M,N) -> M + N
-total X = rdr adder (X,0)                       % sum of a list
+adder == add                                    % (M,N) -> M + N
+total X == rdr adder (X,0)                      % sum of a list
 
-rev X = rdr (apr . swap) (X,[])                 % reverse, built from wires
+rev X == rdr (apr . swap) (X,[])                % reverse, built from wires
 
 % A two-sorter: (A,B) -> (smaller,larger).
-cmp = min || max . fork
+cmp == min | max . fork
 
 % Insertion sort as a circuit: columns of two-sorters.
-rubysort = wrap . ~wrap
-rubysort = apr . snd ~wrap . ~(rdr ~(col cmp . ~apr))
+rubysort == wrap . ~wrap
+rubysort == apr . snd ~wrap . ~(rdr ~(col cmp . ~apr))

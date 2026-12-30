@@ -14,37 +14,38 @@ def read(text):
 
 
 def test_final_dot_is_optional():
-    assert read("p a\nq X :- p X\nf = g") == read("p a.\nq X :- p X.\nf = g.")
+    assert read("p a\nq X if p X\nf == g") == read("p a.\nq X if p X.\nf == g.")
 
 
 def test_fact_forms():
-    assert read("p a") == read("p a.") == read("p a :- .")
+    assert read("p a") == read("p a.")
 
 
 @pytest.mark.parametrize(
     "written, plain",
     [
-        ("p X :-\n  q X,\n  r X", "p X :- q X, r X."),
-        ("p X :- q X,\n  r X", "p X :- q X, r X."),
-        ("p X\n  :- q X\n  , r X", "p X :- q X, r X."),
-        ("f =\n  g", "f = g."),
-        ("f\n  = g", "f = g."),
+        ("p X if\n  q X,\n  r X", "p X if q X, r X."),
+        ("p X if q X,\n  r X", "p X if q X, r X."),
+        ("p X\n  if q X\n  , r X", "p X if q X, r X."),
+        ("f ==\n  g", "f == g."),
+        ("f\n  == g", "f == g."),
         ("p a:\n  nil", "p a:nil."),
-        ("f = g $h\n  i", "f = g $h i."),
-        ("f = g ||\n  h", "f = g || h."),
-        ("f = g\n  . h", "f = g . h."),
-        ("f = g\n  | h", "f = g | h."),
-        ("f = g &\n  h", "f = g & h."),
-        ("f = g\n  & h", "f = g & h."),
-        ("f = g\n  || h", "f = g || h."),
-        ("f = g\n  $h i", "f = g $h i."),
+        ("f == g $h\n  i", "f == g $h i."),
+        ("f == g ||\n  h", "f == g || h."),
+        ("f == g |\n  h", "f == g | h."),
+        ("f == g\n  . h", "f == g . h."),
+        ("f == g\n  | h", "f == g | h."),
+        ("f == g &&\n  h", "f == g && h."),
+        ("f == g\n  && h", "f == g && h."),
+        ("f == g\n  || h", "f == g || h."),
+        ("f == g\n  $h i", "f == g $h i."),
         ("p a\n  :nil", "p a:nil."),
         ("p (f\n a\n  , b\n )", "p (f a, b)."),
         ("p [a\n  ,b\n c]", "p [a, b c]."),
-        ("% one\np X :- % two\n\n% three\n  q X\n\nr a", "p X :- q X.\nr a."),
-        ("p X :-\n\tq X", "p X :- q X."),
-        ("p X :-\r\n  q X\r\nr a\r\n", "p X :- q X.\nr a."),
-        ("p X :- q X\n  .\nr a", "p X :- q X.\nr a."),
+        ("% one\np X if % two\n\n% three\n  q X\n\nr a", "p X if q X.\nr a."),
+        ("p X if\n\tq X", "p X if q X."),
+        ("p X if\r\n  q X\r\nr a\r\n", "p X if q X.\nr a."),
+        ("p X if q X\n  .\nr a", "p X if q X.\nr a."),
     ],
 )
 def test_continuations(written, plain):
@@ -52,7 +53,7 @@ def test_continuations(written, plain):
 
 
 def test_a_dot_closes_a_section():
-    assert read("f = g $h.\ni a") == read("f = g $h.\ni a.")
+    assert read("f == g $h.\ni a") == read("f == g $h.\ni a.")
 
 
 def test_quoted_dot_and_percent():
@@ -68,24 +69,29 @@ def test_quoted_dot_and_percent():
         ("p a.\n  q b", 2, "nothing to continue"),
         ("\n  p a", 2, "nothing to continue$"),
         ("p a\n  q b", 2, "only be broken"),
-        ("f = g .\n  h", 2, "nothing to continue"),
-        ("f = g .\n  h", 2, r"'\.' ended the clause above.* before the '\.'"),
-        ("f = g\n. h", 2, "indent this line to continue the clause above"),
-        ("f = g\n| h", 2, "indent this line to continue the clause above"),
-        ("f = g.\n| h", 2, r"unexpected '\|': the '\.' ended the clause above"),
-        ("| g", 1, r"unexpected '\|'; there is no clause above to continue"),
-        ("p X\n:- q X", 2, "indent this line to continue the clause above"),
-        ("f = g\n$h i", 2, "indent this line to continue the clause above"),
-        ("f = R\n  * S", 2, "no infix arithmetic"),
-        ("p X :-\nq X", 1, "must be indented"),
-        ("p X :-", 1, "must be indented"),
-        ("f = g $h\ni a", 1, r"after '\$h'"),
-        ("p X :- q $r\ns a", 1, r"after '\$r'"),
-        ("f = g $h", 1, r"after '\$h'"),
+        ("f == g .\n  h", 2, "nothing to continue"),
+        ("f == g .\n  h", 2, r"'\.' ended the clause above.* before the '\.'"),
+        ("f == g\n. h", 2, "indent this line to continue the clause above"),
+        ("f == g\n|| h", 2, "indent this line to continue the clause above"),
+        ("f == g.\n|| h", 2, r"unexpected '\|\|': the '\.' ended the clause above"),
+        ("|| g", 1, r"unexpected '\|\|'; there is no clause above to continue"),
+        ("p X\nif q X", 2, "indent this line to continue the clause above"),
+        ("f == g\n$h i", 2, "indent this line to continue the clause above"),
+        ("f == R\n  * S", 1, "definition .*arithmetic"),
+        ("p a\n+ b", 2, "indent this line to continue the clause above"),
+        ("p a = b +\nq", 1, "ends too soon"),
+        ("f == R+\n  S", 2, "only be broken"),
+        ("p A = A+\n  A", 2, r"only be broken.*for arithmetic, put a space before the '\+'"),
+        ("p A = A*\n  A", 2, r"only be broken.*for arithmetic, put a space before the '\*'"),
+        ("p X if\nq X", 1, "must be indented"),
+        ("p X if", 1, "must be indented"),
+        ("f == g $h\ni a", 1, r"after '\$h'"),
+        ("p X if q $r\ns a", 1, r"after '\$r'"),
+        ("f == g $h", 1, r"after '\$h'"),
         ("p (a\nq b", 1, "ends too soon"),
         ("p (a\nq b", 1, "indent the next line.* close a bracket"),
-        ("f =\ng", 1, "indent the next line.* close a bracket"),
-        ("p X :- q X,\nr X", 1, "ends too soon"),
+        ("f ==\ng", 1, "indent the next line.* close a bracket"),
+        ("p X if q X,\nr X", 1, "ends too soon"),
     ],
 )
 def test_layout_errors(text, line, message):
@@ -98,3 +104,15 @@ def test_queries_ignore_layout():
     goals = [show(goal) for goal in parse_query("p X,\nq X")]
     assert goals == ["p X", "q X"]
     assert len(parse_query("  ?- p\nX,\nq X")) == 2
+
+
+def test_a_definition_is_not_told_about_arithmetic():
+    with pytest.raises(ParseError) as error:
+        parse_program("f == R+\n  S")
+    assert "may only be broken" in str(error.value)
+    assert "arithmetic" not in str(error.value)
+
+
+def test_arithmetic_advice_returns_after_a_definition():
+    with pytest.raises(ParseError, match="for arithmetic"):
+        parse_program("f == g\np A = A+\n  A")

@@ -2,6 +2,8 @@
 
 Status: approved
 
+Its `=`, `&`, `|` and `||` rules are replaced by [the operators design](2026-12-30-operators-syntax-design.md).
+
 ## Intent
 
 Now that the prelude supplies the combinators, let programs read like relational

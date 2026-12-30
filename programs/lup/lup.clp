@@ -4,4 +4,4 @@
 %
 % subseq, ordered, minimum and longer all come from the prelude.
 
-lupseq = minimum longer (ordered . subseq)
+lupseq == minimum longer (ordered . subseq)

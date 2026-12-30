@@ -12,26 +12,26 @@ T, F = True, False
 
 APPEND = """\
 append nil Y Y
-append (A:X) Y (A:Z) :- append X Y Z
+append (A:X) Y (A:Z) if append X Y Z
 """
 REVERSE = (
     APPEND
     + """\
 reverse nil nil
-reverse (A:X) Y :- reverse X Z, append Z (A:nil) Y
+reverse (A:X) Y if reverse X Z, append Z (A:nil) Y
 """
 )
 SUBLIST = (
     APPEND
     + """\
-sublist X Y :- append U X V, append V W Y
+sublist X Y if append U X V, append V W Y
 """
 )
 PERM = (
     APPEND
     + """\
 perm nil nil
-perm (A:X) Y :- perm X W, append U V W, append U (A:V) Y
+perm (A:X) Y if perm X W, append U V W, append U (A:V) Y
 """
 )
 

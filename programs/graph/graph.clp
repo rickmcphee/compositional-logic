@@ -6,11 +6,11 @@ edge c a
 edge c d
 
 % Right-recursive closure from the prelude.
-reaches = edge+
+reaches == edge+
 
 % The same thing written left-recursively.  It finds answers but never
 % finishes: this is what tabled resolution (thesis, chapter 4) is for.
 % `path` runs first in  edge . path , because `.` runs its right side first,
 % so this is left recursion.
-path = edge
-path = edge . path
+path == edge
+path == edge . path

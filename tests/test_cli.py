@@ -4,7 +4,7 @@ import pytest
 
 from logic import cli
 
-PROGRAM = "p a :- .\np b :- .\nloop :- loop.\n"
+PROGRAM = "p a\np b\nloop if loop.\n"
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def test_bad_file(tmp_path, contents):
 
 def test_prioritized_strategy(tmp_path):
     path = tmp_path / "a.clp"
-    path.write_text("join nil Y Y\njoin (A:X) Y (A:Z) :- join X Y Z\n")
+    path.write_text("join nil Y Y\njoin (A:X) Y (A:Z) if join X Y Z\n")
     out = io.StringIO()
     typed = io.StringIO("join X Y [a].\n.\n")
     assert cli.main([str(path), "--strategy", "prioritized"], typed, out) == 0
@@ -91,10 +91,10 @@ def test_prioritized_strategy(tmp_path):
 
 CALLS = """\
 join nil Y Y
-join (A:X) Y (A:Z) :- join X Y Z
-spin X :- spin X
-apply R X :- R X
-both X Y :- apply spin X, join X nil Y
+join (A:X) Y (A:Z) if join X Y Z
+spin X if spin X
+apply R X if R X
+both X Y if apply spin X, join X nil Y
 """
 
 
@@ -144,7 +144,7 @@ def test_show_calls_after_an_interrupt(analysed, monkeypatch):
 
 def test_show_calls_wording_for_always_and_together(tmp_path):
     path = tmp_path / "w.clp"
-    path.write_text("p a\nq X Y :- e X, e Y, loop X Y\nloop X Y :- loop Y X\ne z\n")
+    path.write_text("p a\nq X Y if e X, e Y, loop X Y\nloop X Y if loop Y X\ne z\n")
     out = io.StringIO()
     options = ["--no-prelude", "--strategy", "prioritized", "--show-calls"]
     cli.main([str(path), *options], io.StringIO("p X.\n.\n"), out)
