@@ -196,7 +196,7 @@ def test_proved(program, goal):
     [
         ("", "map R [1] Y."),
         ("", "map succ X Y."),
-        ("par a b", "star par a X."),
+        ("kin a b", "star kin a X."),
         ("p R X :- p (R . R) X", "p succ a."),
         ("q succ\np X :- q R, R X, nothing Z", "p a."),
     ],
@@ -243,13 +243,13 @@ In `tests/test_prioritised.py`, extend `test_every_proved_call_finishes` to run 
 ```python
 @pytest.mark.parametrize(
     "goal",
-    ["add (2,N) K.", "add (M,2) K.", "append ([1],Y) Z.", "reverse [1,2,3] Y."],
+    ["add (2,N) K.", "append ([1],Y) Z.", "reverse [1,2,3] Y."],
 )
 def test_proved_from_part_of_a_tuple(goal):
     assert callable_("", goal)
 
 
-@pytest.mark.parametrize("goal", ["add (M,N) K.", "add P K.", "reverse X Y."])
+@pytest.mark.parametrize("goal", ["add (M,N) K.", "add (M,2) K.", "add P K.", "reverse X Y."])
 def test_still_not_proved(goal):
     assert not callable_("", goal)
 
