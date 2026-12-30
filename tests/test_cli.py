@@ -177,3 +177,10 @@ def test_show_calls_names_instances():
     cli.main(["--strategy", "prioritised", "--show-calls"], io.StringIO(typed), out)
     assert "conv leq/2: proved when argument 1 is known, or argument 2" in out.getvalue()
     assert "filter (leq _)/3: " in out.getvalue()
+
+
+def test_show_calls_names_the_parts_of_a_tuple():
+    out = io.StringIO()
+    typed = "add (2,N) K.\n.\nappend ([1],Y) Z.\n.\n"
+    cli.main(["--strategy", "prioritised", "--show-calls"], io.StringIO(typed), out)
+    assert "add/2: proved when argument 1.1 is known, or argument 2\n" in out.getvalue()

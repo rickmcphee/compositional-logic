@@ -96,3 +96,16 @@
 %= S = [2]
 %= S = []
 %= no
+
+% Every list that permutes to 1, 2, 3.  Once the list being permuted is known,
+% select is proved to end from the parts of its pair, so it goes first and the
+% search is short.  fair needs more than twice this limit.
+%! --strategy prioritised --limit 200
+?- permute X [1,2,3]
+%= X = [1,2,3]
+%= X = [1,3,2]
+%= X = [2,1,3]
+%= X = [2,3,1]
+%= X = [3,1,2]
+%= X = [3,2,1]
+%= no

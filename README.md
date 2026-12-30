@@ -191,7 +191,7 @@ queries to try. The test suite checks every answer in the `.test` files.
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
 | Fair tabled resolution (thesis chapter 4) | not started |
-| Prioritised fair resolution (chapter 5) | first-order programs |
+| Prioritised fair resolution (chapter 5) | done |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
 far more expensive (thesis, chapter 6). Queries in the `.test` files that need
@@ -220,16 +220,21 @@ that must be known (have no variables) for it to be proved, or `never proved`.
 `--trace` shows the pending goals at each choice, which one is taken, and
 whether it was proved or is a fair step. It can be long: add `--limit`.
 
+A goal that passes predicates, such as `map succ` or `geq` (which is `~leq`),
+is analysed as a first-order *instance* of its own, listed as `map succ` or
+`conv leq`, with `_` for data inside it, as in `filter (leq _)`. Where every
+clause head has a tuple, the analysis also sees its parts, listed as `argument
+1.1`; this goes beyond the thesis.
+
+With infinitely many answers, the depth-first search may follow one endless
+branch and show none, where `fair` shows some. `--search breadth` finds them.
+
 The analysis is cautious, and these limits show:
 
-- A goal whose predicate is a variable, as in `map R`, is not proved yet. So
-  nor is anything built from combinators, such as `geq`, which is `~leq`, or a
-  predicate that uses it.
+- A predicate that is still unknown when the goal is met, as `R` in `map R`, or
+  one held inside data, is not proved. Nor is one whose instances keep growing.
 - Analysis of one group of mutually recursive predicates has a work budget of a
   few seconds. A large group is left unproved.
-- A tuple counts as one argument. A tuple with only one part known is treated as
-  unknown, and a predicate that moves elements between the parts of a tuple, as
-  `reverse` does, is not proved.
 
 ## Development
 
