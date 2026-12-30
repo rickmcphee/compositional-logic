@@ -99,6 +99,16 @@ Where the sources disagree:
 - **Not provable:** an unbound predicate argument, a predicate held inside data,
   or instances that keep growing.
 
+## Tuples
+
+Added for stage 2; the thesis does not do this.
+
+A tuple was one argument, so one with only some parts known counted as unknown,
+and a predicate moving items between its parts showed no progress. Where every
+clause head has a tuple, the analysis now sees the parts as well as the whole.
+The whole is kept, because a caller may pass a variable that turns out not to be
+a tuple. Programs and the engine's resolution do not change.
+
 ## Limits
 
 The analysis has fixed caps on instances, instance size, arity and
