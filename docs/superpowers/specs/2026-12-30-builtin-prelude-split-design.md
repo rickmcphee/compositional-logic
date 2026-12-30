@@ -19,6 +19,9 @@ relations use facts, rules, `=` or `,` directly.
 Anything that needs a fact, `=`, `if` or a second clause is in `builtin.clp`.
 A test enforces this.
 
+`builtin.clp` stands alone: it uses no name from `prelude.clp`, and a test
+loads it by itself to show so.
+
 A predicate that could be a definition still stays in `builtin.clp` when the
 definition loses a direction it runs in, changes the order of its answers, or
 costs much more.
@@ -49,6 +52,14 @@ perm X = Y if map top X = Y, permute X = Y
 ```
 
 `zipWith` is renamed `zipwith`.
+
+`min` and `max` compare with `N+1 <= M` where they used `N < M`, which is `lt`,
+a definition in `prelude.clp`:
+
+```
+min (M,N) = N if N+1 <= M
+max (M,N) = M if N+1 <= M
+```
 
 ## `prelude.clp`
 
@@ -99,9 +110,6 @@ thesis (section 7.2) defines its ordering on lengths inside that example.
 - Newly reserved: `top`, `test`, `inl`, `inr`, `dom`, `ran`, `either`,
   `under`, `segment`, `zipwith`. No program in `programs/` defines any of them.
   `inl` and `inr` as data, as in `cata.clp`, are unaffected.
-- `builtin.clp` may use names from `prelude.clp`: `min` and `max` use `<`,
-  which is `lt`. This is my call. The alternative is to write `N+1 <= M` in
-  them, which changes their resolution counts.
 
 ## Approaches
 
@@ -125,6 +133,7 @@ request 7.
 | `member` as a definition | same answers, about 2.3 times the cost |
 | `ordered`, `R*` as definitions | same answers, 5 to 25% more |
 | `map top` for `samelength` | same answers, up to about 20% more |
+| `N+1 <= M` in `min` and `max` | same answers, one resolution fewer on `(3,5)` and `(5,3)` |
 
 A trial of this split passed pull request 7's tests, with every `.test` query
 and pinned resolution count unchanged, once the tests that read the prelude
