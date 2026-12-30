@@ -28,7 +28,7 @@ def test_redefining_the_prelude_is_an_error(tmp_path):
 @pytest.mark.parametrize("options, expected", [([], "N = 3"), (["--no-prelude"], "no")])
 def test_command_line_option(options, expected):
     out = io.StringIO()
-    cli.main(options, io.StringIO("add 1 2 N.\n.\n"), out)
+    cli.main(options, io.StringIO("add (1,2) N.\n.\n"), out)
     assert expected in out.getvalue()
 
 

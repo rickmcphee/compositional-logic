@@ -26,4 +26,4 @@ cata G F = G . F (cata G F)
 zeroOf unit 0
 natural = cata (join zeroOf succ) natF                      % read a numeral
 double = cata (join zeroOf (succ . succ)) natF
-sumlist = cata (join zeroOf (uncurry add)) listF
+sumlist = cata (join zeroOf add) listF

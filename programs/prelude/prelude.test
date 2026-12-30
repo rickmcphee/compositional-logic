@@ -2,28 +2,28 @@
 % then paste any "?-" line.  "%=" lines show the answers.
 
 % Arithmetic: adding.
-?- add 2 3 N
+?- add (2,3) N
 %= N = 5
 %= no
 
 % The same relation run backwards subtracts.
-?- add M 3 5
+?- add (M,3) 5
 %= M = 2
 %= no
 
 % Every way of splitting 2 into a sum.
-?- add M N 2
+?- add (M,N) 2
 %= M = 0, N = 2
 %= M = 1, N = 1
 %= M = 2, N = 0
 %= no
 
 % Which numbers times 3 make 6?  The search finds 2; asking for more goes on.
-?- mul M 3 6
+?- mul (M,3) 6
 %= M = 2
 
 % Append run backwards: every way to cut a list in two.
-?- append X Y [1,2]
+?- append (X,Y) [1,2]
 %= X = [], Y = [1,2]
 %= X = [1], Y = [2]
 %= X = [1,2], Y = []
@@ -51,12 +51,12 @@
 
 % . chains relations, the right one first; uncurry lets a two-input
 % operation join in.
-?- (uncurry add . fork) 4 N
+?- (add . fork) 4 N
 %= N = 8
 %= no
 
 % Folding a list with addition.
-?- foldr (uncurry add) 0 [1,2,3] N
+?- foldr add 0 [1,2,3] N
 %= N = 6
 %= no
 
@@ -68,3 +68,31 @@
 % + is closure: is 3 reachable from 1 in one or more successor steps?
 ?- succ+ 1 3
 %= yes
+
+% A relation on data takes its inputs as one pair: subtract 2 from 5.
+?- minus (5,2) K
+%= K = 3
+%= no
+
+% select takes one element out of a list, each in turn.
+?- select (A,[1,2]) R
+%= A = 1, R = [2]
+%= A = 2, R = [1]
+%= no
+
+% The first two elements, and what is left after the first one.
+?- (fork . take) (2,[1,2,3]) (Front,Same), drop (1,Front) Rest
+%= Front = [1,2], Same = [1,2], Rest = [2]
+%= no
+
+% zipWith combines two lists with a relation on pairs.
+?- zipWith add ([1,2],[3,4]) Z
+%= Z = [4,6]
+%= no
+
+% Every suffix of a list.
+?- suffix S [1,2]
+%= S = [1,2]
+%= S = [2]
+%= S = []
+%= no
