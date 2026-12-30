@@ -78,7 +78,7 @@ Python 3.12 or later, [Lark](https://github.com/lark-parser/lark) as the only ru
 | `analysis` | Termination analysis for prioritized resolution |
 | `cli` | Load files, prompt for queries, print answers and counts |
 
-**Search order** is separate from subgoal selection. Depth-first is the default; breadth-first can be chosen, and some `cata.log` queries need it.
+**Search order** is separate from subgoal selection. Breadth-first is the default for prioritized resolution and depth-first for the others; either can be chosen.
 
 ## Negation
 

@@ -28,6 +28,19 @@ def test_a_search_is_prioritized_unless_told_otherwise():
     assert search.resolutions == 42
 
 
+def test_prioritized_searches_breadth_first_unless_told_otherwise():
+    # Depth first, this follows one endless branch: X = [], [], [], ...
+    query = parse_query("foldr append [] X [1,2].")
+    assert next(iter(Search(load(), query, limit=1000)), None) is not None
+    with pytest.raises(LimitExceeded):
+        next(iter(Search(load(), query, order="depth", limit=1000)))
+
+
+@pytest.mark.parametrize("strategy", ["prolog", "fair"])
+def test_other_strategies_still_search_depth_first(strategy):
+    assert Search(load(), parse_query("id a a."), strategy=strategy).order == "depth"
+
+
 @pytest.mark.parametrize("strategy", ["prioritized", "prioritised"])
 def test_either_spelling_of_the_strategy(strategy):
     assert run(REVERSE, f"reverse ({lst(5)}) Y.", strategy=strategy)[1].resolutions == 42
@@ -66,7 +79,7 @@ def test_unproved_goals_take_fair_steps():
     assert len(list(search)) == 2 and search.fair_steps == 0
     search = Search(db(APPEND), parse_query("append X Y Z."), strategy="prioritized")
     next(iter(search))
-    assert search.fair_steps == 1
+    assert search.fair_steps == 2  # breadth first tries both clauses before answering
 
 
 @pytest.mark.parametrize("query", ["X a.", "not (p X)."])

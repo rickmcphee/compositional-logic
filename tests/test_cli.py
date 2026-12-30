@@ -33,8 +33,13 @@ def test_dot_stops(session):
 
 def test_ground_query(session):
     _, out = session("p a.\np c.\n")
-    assert "yes\n[1 resolution, 1 solution]" in out
+    assert "yes\n[2 resolutions, 1 solution]" in out
     assert "no\n[2 resolutions, 0 solutions]" in out
+
+
+def test_search_order_can_still_be_chosen(session):
+    _, out = session("p a.\n", "--search", "depth")
+    assert "yes\n[1 resolution, 1 solution]" in out
 
 
 def test_stuck(session):

@@ -123,7 +123,11 @@ def main(argv=None, stdin=None, stdout=None):
         type=lambda name: SPELLINGS.get(name, name),
         default="prioritized",
     )
-    arguments.add_argument("--search", choices=["depth", "breadth"], default="depth")
+    arguments.add_argument(
+        "--search",
+        choices=["depth", "breadth"],
+        help="default: breadth with prioritized, depth otherwise",
+    )
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
         "--no-prelude", action="store_true", help="do not load the standard prelude"

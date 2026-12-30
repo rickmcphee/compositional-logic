@@ -7,7 +7,9 @@ Computation rule (which goal next):
   prioritized
           fair, but the leftmost goal proved to terminate goes first, with
           its body in front (thesis, chapter 5)
-Search order (which node of the SLD tree next): depth or breadth.
+Search order (which node of the SLD tree next): depth or breadth.  Unless one
+is named, prioritized searches breadth first, so that an endless branch cannot
+hide the answers on others, and prolog and fair search depth first.
 
 Negation as failure is safe: ``not G`` waits until G is ground, and is then
 decided by a complete sub-search.  Sub-searches are frames on an explicit
@@ -108,11 +110,10 @@ def _select(goals):
 class Search:
     """Iterate to get answers: one ``{variable name: term}`` per proof."""
 
-    def __init__(
-        self, database, goals, strategy="prioritized", order="depth", limit=None, trace=None
-    ):
+    def __init__(self, database, goals, strategy="prioritized", order=None, limit=None, trace=None):
         """``trace(depth, goals, index, proved)`` is told of each goal chosen."""
         strategy = SPELLINGS.get(strategy, strategy)
+        order = order or ("breadth" if strategy == "prioritized" else "depth")
         if strategy not in ("prolog", "fair", "prioritized") or order not in ("depth", "breadth"):
             raise ValueError(f"unknown strategy or order: {strategy}, {order}")
         self.database = database

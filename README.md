@@ -22,7 +22,7 @@ logic programs/lup/lup.log
 
 ```
 # :- lupseq [2,1,3] S
-S = [2,3] ?
+S = [1,3] ?
 ```
 
 Enter shows the next answer and `.` stops.
@@ -30,7 +30,7 @@ Enter shows the next answer and `.` stops.
 | Option | Values |
 |---|---|
 | `--strategy` | `prioritized` (default; `prioritised` also works), `fair`, `prolog` |
-| `--search` | `depth` (default), `breadth` |
+| `--search` | `breadth` (default with `prioritized`), `depth` (default otherwise) |
 | `--limit` | stop a query after this many resolutions |
 | `--trace` | with `prioritized`, print each goal chosen, and why |
 | `--show-calls` | with `prioritized`, print what is proved after each query |
@@ -227,8 +227,11 @@ is analysed as a first-order *instance* of its own, listed as `map succ` or
 clause head has a tuple, the analysis also sees its parts, listed as `argument
 1.1`; this goes beyond the thesis.
 
-With infinitely many answers, the depth-first search may follow one endless
-branch and show none, where `fair` shows some. `--search breadth` finds them.
+Prioritized resolution searches breadth first. Depth first, it can follow one
+endless branch and show no answers, as for `foldr append [] X [1,2]`, because
+the goal it runs early gives the others arguments that never let them end.
+Breadth first may keep many more branches in memory; `--search depth` chooses
+the other order. Answers can come in a different order under the two.
 
 The analysis is cautious, and these limits show:
 

@@ -55,7 +55,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `[a,b]` is `a:b:nil` and `(a,b,c)` is `pair a (pair b c)`.
 - A clause starts in the first column; indented lines continue it. A final `.`
   is optional. Do not put two clauses on a line: `f = g. h a.` is a composition.
-- `prioritized` is the default strategy. Check a new prelude predicate under it,
+- `prioritized` is the default strategy, and searches breadth first. Check a new prelude predicate under it,
   `fair` and `prolog`, and run it backwards.
 - Programs may not add clauses to a prelude predicate.
 
