@@ -1,4 +1,4 @@
-% Longest up sequences.  Start with:  logic programs/lup/lup.log
+% Longest up sequences.  Start with:  logic programs/lup/lup.clp
 
 % A list that is already in order is its own answer.
 ?- lupseq [1,2,3] S

@@ -1,4 +1,4 @@
-% Parser queries.  Start with:  logic programs/parser/parser.log
+% Parser queries.  Start with:  logic programs/parser/parser.clp
 % A string is a list of characters: [a,b] is the text "ab".  A character that is
 % not a name prints in quotes: ['7'] is the text "7", but [7] is a number.
 

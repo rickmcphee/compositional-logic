@@ -8,7 +8,7 @@ from analysis_support import callable_, load_text
 from logic.parser import parse_query
 
 PROGRAMS = Path(__file__).parents[1] / "programs"
-QSORT = (PROGRAMS / "sorting" / "sorting.log").read_text(encoding="utf-8")
+QSORT = (PROGRAMS / "sorting" / "sorting.clp").read_text(encoding="utf-8")
 
 PROVED = [
     ("", "geq 3 N."),

@@ -17,7 +17,7 @@ pip install -e .
 ```
 
 ```bash
-logic programs/lup/lup.log
+logic programs/lup/lup.clp
 ```
 
 ```
@@ -56,7 +56,7 @@ those same arguments. So `grandparent ann Y` becomes
 kind. They are alternatives, tried in the order written.
 
 A rule with several goals, from
-[`sorting.log`](programs/sorting/sorting.log):
+[`sorting.clp`](programs/sorting/sorting.clp):
 
 ```
 qsort [] []
@@ -92,8 +92,8 @@ Tightest first.
 - The prelude defines what the symbols stand for. With `--no-prelude` they still
   parse, but nothing defines them.
 
-From [`relations.log`](programs/relations/relations.log) and
-[`lup.log`](programs/lup/lup.log):
+From [`relations.clp`](programs/relations/relations.clp) and
+[`lup.clp`](programs/lup/lup.clp):
 
 ```
 sibling = parent . ~parent & distinct
@@ -134,7 +134,7 @@ that cannot get that far is reported as stuck rather than answered "no".
 - A fact may be written `head`, `head.` or `head :- .`.
 - A query is one line, and `# :-`, `?-` and the final `.` are optional.
 
-From [`parser.log`](programs/parser/parser.log), where each indented line
+From [`parser.clp`](programs/parser/parser.clp), where each indented line
 starts with `|`:
 
 ```
@@ -149,7 +149,7 @@ Without the dots, `p a q b` is one fact, `p` with three arguments.
 
 ## The prelude
 
-[`src/logic/prelude.log`](src/logic/prelude.log) is loaded before every
+[`src/logic/prelude.clp`](src/logic/prelude.clp) is loaded before every
 program. It builds up in order: primitives, pairs, natural numbers, relational
 combinators (`conv`, `comp`, `cup`, `cap`, `par`, `closure`, ...), lists,
 higher-order list relations (`map`, `filter`, `foldr`, ...) and specification
@@ -170,7 +170,7 @@ another name, or run with `--no-prelude`.
 
 ## Programs
 
-Each folder in `programs/` has a `.log` program and a `.test` file of described
+Each folder in `programs/` has a `.clp` program and a `.test` file of described
 queries to try. The test suite checks every answer in the `.test` files.
 
 | Folder | What it shows |
@@ -212,7 +212,7 @@ under `fair` then do, such as `qsort X [1,2,3]`.
 To see what the analysis did, run with `--show-calls` and `--trace`:
 
 ```
-$ logic programs/sorting/sorting.log --show-calls
+$ logic programs/sorting/sorting.clp --show-calls
 # :- qsort X [1,2]
 ```
 

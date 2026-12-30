@@ -1,4 +1,4 @@
-% Relational queries.  Start with:  logic programs/relations/relations.log
+% Relational queries.  Start with:  logic programs/relations/relations.clp
 
 % Composition: parent then parent.
 ?- grandparent ann Y

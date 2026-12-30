@@ -9,7 +9,7 @@ failure. The design is in `docs/superpowers/specs/`.
 ```bash
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy && python -m pytest
-logic programs/lup/lup.log
+logic programs/lup/lup.clp
 ```
 
 Run all four checks before saying work is done. CI runs the same ones.
@@ -22,9 +22,9 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
 - `src/logic/engine.py`: resolution, goal selection, negation
 - `src/logic/analysis/`: termination analysis for `--strategy prioritized`
-- `src/logic/loader.py`, `prelude.log`: the standard prelude and loading
+- `src/logic/loader.py`, `prelude.clp`: the standard prelude and loading
 - `src/logic/cli.py`: the `# :-` prompt
-- `programs/<name>/`: `<name>.log` plus `<name>.test` (`prelude` has only the test)
+- `programs/<name>/`: `<name>.clp` plus `<name>.test` (`prelude` has only the test)
 
 ## Invariants
 

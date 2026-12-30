@@ -9,7 +9,7 @@ PROGRAM = "p a :- .\np b :- .\nloop :- loop.\n"
 
 @pytest.fixture
 def session(tmp_path):
-    path = tmp_path / "p.log"
+    path = tmp_path / "p.clp"
     path.write_text(PROGRAM)
 
     def run(typed, *options):
@@ -72,16 +72,16 @@ def test_interrupt_returns_to_the_prompt(session, monkeypatch):
 
 @pytest.mark.parametrize("contents", ["p (.", None])
 def test_bad_file(tmp_path, contents):
-    path = tmp_path / "bad.log"
+    path = tmp_path / "bad.clp"
     if contents is not None:
         path.write_text(contents)
     out = io.StringIO()
     assert cli.main([str(path)], io.StringIO(""), out) == 1
-    assert "bad.log" in out.getvalue()
+    assert "bad.clp" in out.getvalue()
 
 
 def test_prioritized_strategy(tmp_path):
-    path = tmp_path / "a.log"
+    path = tmp_path / "a.clp"
     path.write_text("join nil Y Y\njoin (A:X) Y (A:Z) :- join X Y Z\n")
     out = io.StringIO()
     typed = io.StringIO("join X Y [a].\n.\n")
@@ -100,7 +100,7 @@ both X Y :- apply spin X, join X nil Y
 
 @pytest.fixture
 def analysed(tmp_path):
-    path = tmp_path / "c.log"
+    path = tmp_path / "c.clp"
     path.write_text(CALLS)
 
     def run(typed, *options):
@@ -143,7 +143,7 @@ def test_show_calls_after_an_interrupt(analysed, monkeypatch):
 
 
 def test_show_calls_wording_for_always_and_together(tmp_path):
-    path = tmp_path / "w.log"
+    path = tmp_path / "w.clp"
     path.write_text("p a\nq X Y :- e X, e Y, loop X Y\nloop X Y :- loop Y X\ne z\n")
     out = io.StringIO()
     options = ["--no-prelude", "--strategy", "prioritized", "--show-calls"]

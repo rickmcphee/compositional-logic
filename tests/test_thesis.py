@@ -24,7 +24,7 @@ def test_fair_reverse_resolutions(length, expected):
 
 
 def test_parser_backwards_loops_under_prolog_selection():
-    program = PRELUDE.parent.parent.parent / "programs" / "parser" / "parser.log"
+    program = PRELUDE.parent.parent.parent / "programs" / "parser" / "parser.clp"
     query = parse_query('expr X (add (num "2") (num "3")) nil.')
     search = Search(load([program]), query, strategy="prolog", order="breadth", limit=10_000)
     with pytest.raises(LimitExceeded):

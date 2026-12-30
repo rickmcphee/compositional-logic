@@ -55,7 +55,7 @@ definitions with `=`, combinator symbols, lists, tuples and layout.
 
 ## Prelude and programs
 
-A standard prelude (`src/logic/prelude.log`) is loaded by default and can be
+A standard prelude (`src/logic/prelude.clp`) is loaded by default and can be
 skipped with `--no-prelude`. Programs may not extend a prelude predicate.
 A prelude relation on data has one input and one output, with tuples for
 several of either (`add (M,N) K`); higher-order relations take their relations

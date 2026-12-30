@@ -1,4 +1,4 @@
-% Sorting queries.  Start with:  logic programs/sorting/sorting.log
+% Sorting queries.  Start with:  logic programs/sorting/sorting.clp
 
 % The specification, run directly.
 ?- permsort [3,1,2] Y

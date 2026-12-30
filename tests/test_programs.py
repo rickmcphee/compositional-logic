@@ -71,7 +71,8 @@ def test_query(path, query, options, expected, description):
     assert description and expected, "each query needs a description and answers"
     words = options.split()
     settings = dict(zip((w.lstrip("-") for w in words[::2]), words[1::2], strict=True))
-    program = path.with_suffix(".log")
+    program = path.with_suffix(".clp")
+    assert program.exists() or path.stem == "prelude", f"no program for {path.name}"
     search = Search(
         load([program] if program.exists() else []),
         parse_query(query),

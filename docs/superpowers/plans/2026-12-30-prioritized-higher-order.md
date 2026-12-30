@@ -173,7 +173,7 @@ def test_growing_instances_are_cut_off():
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-QSORT = (PROGRAMS / "sorting" / "sorting.log").read_text()
+QSORT = (PROGRAMS / "sorting" / "sorting.clp").read_text()
 
 
 @pytest.mark.parametrize(

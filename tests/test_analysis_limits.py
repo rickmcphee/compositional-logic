@@ -53,7 +53,7 @@ def test_one_query_has_one_allowance_for_all_it_leads_to(monkeypatch):
 
 
 def test_show_calls_after_too_many_instances(tmp_path):
-    path = tmp_path / "grow.log"
+    path = tmp_path / "grow.clp"
     path.write_text(GROWING)
     out = io.StringIO()
     options = ["--strategy", "prioritized", "--show-calls", "--limit", "50"]

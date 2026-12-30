@@ -109,7 +109,7 @@ def _finished(database, query, strategy, limit):
 )
 def test_same_answers_as_fair(path, query):
     """Changing the computation rule may change the order of answers, no more."""
-    program = path.with_suffix(".log")
+    program = path.with_suffix(".clp")
     database = load([program] if program.exists() else [])
     try:
         expected = _finished(database, query, "fair", 20_000)
