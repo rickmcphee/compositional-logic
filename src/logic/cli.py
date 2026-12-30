@@ -13,8 +13,42 @@ def _plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def _answer_query(database, goals, options, stdin, out):
-    search = Search(database, goals, options.strategy, options.search, options.limit)
+def _tracer(out):
+    def trace(depth, goals, index, proved):
+        indent = "  " * (depth + 1)
+        out.write(f"{indent}goals: {', '.join(show(goal) for goal in goals)}\n")
+        if index is None:
+            out.write(f"{indent}stuck: no goal can be run\n")
+        else:
+            why = "proved to terminate" if proved else "fair step"
+            out.write(f"{indent}take: {show(goals[index])}  ({why})\n")
+
+    return trace
+
+
+def _when_proved(patterns):
+    """In words, the least that must be known, from the least ground patterns."""
+    if not patterns:
+        return "never proved"
+    if not any(patterns[0]):
+        return "always proved"
+    ways = []
+    for pattern in patterns:
+        known = [str(i) for i, ground in enumerate(pattern, 1) if ground]
+        if len(known) == 1:
+            ways.append((f"argument {known[0]}", "is"))
+        else:
+            ways.append((f"arguments {', '.join(known[:-1])} and {known[-1]}", "are"))
+    (first, verb), rest = ways[0], ways[1:]
+    return "proved when " + ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
+
+
+def _show_calls(search, out):
+    for (name, arity), patterns in search.database.call_set().reached(search.asked).items():
+        out.write(f"{name}/{arity}: {_when_proved(patterns)}\n")
+
+
+def _answer_query(search, stdin, out):
     solutions = 0
     for answer in search:
         solutions += 1
@@ -43,13 +77,21 @@ def main(argv=None, stdin=None, stdout=None):
     out = stdout or sys.stdout
     arguments = argparse.ArgumentParser(prog="logic", description=__doc__)
     arguments.add_argument("files", nargs="*", help="programs to load")
-    arguments.add_argument("--strategy", choices=["fair", "prolog"], default="fair")
+    arguments.add_argument("--strategy", choices=["fair", "prolog", "prioritised"], default="fair")
     arguments.add_argument("--search", choices=["depth", "breadth"], default="depth")
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
         "--no-prelude", action="store_true", help="do not load the standard prelude"
     )
+    arguments.add_argument("--trace", action="store_true", help="print each goal chosen, and why")
+    arguments.add_argument(
+        "--show-calls",
+        action="store_true",
+        help="after a query, print what must be known for its predicates to terminate",
+    )
     options = arguments.parse_args(argv)
+    if (options.trace or options.show_calls) and options.strategy != "prioritised":
+        arguments.error("--trace and --show-calls need --strategy prioritised")
 
     try:
         database = load(options.files, prelude=not options.no_prelude)
@@ -72,9 +114,22 @@ def main(argv=None, stdin=None, stdout=None):
 
 
 def _query(database, line, options, stdin, out):
+    search = None
     try:
-        _answer_query(database, parse_query(line), options, stdin, out)
+        search = Search(
+            database,
+            parse_query(line),
+            options.strategy,
+            options.search,
+            options.limit,
+            _tracer(out) if options.trace else None,
+        )
+        _answer_query(search, stdin, out)
     except (ParseError, EngineError, LimitExceeded) as error:
         out.write(f"{error}\n")
     except MemoryError:
         out.write("out of memory\n")
+    except KeyboardInterrupt:
+        out.write("\ninterrupted\n")
+    if options.show_calls and search is not None:
+        _show_calls(search, out)

@@ -30,3 +30,16 @@
 ?- msort [4,2,5,1,3] Y
 %= Y = [1,2,3,4,5]
 %= no
+
+% Quicksort backwards: what sorts to 1,2,3? All six orders, then the search
+% ends. The fair strategy finds one and never finishes. Prioritised resolution
+% takes append, which is proved to terminate, ahead of the goals before it.
+%! --strategy prioritised
+?- qsort X [1,2,3]
+%= X = [1,2,3]
+%= X = [1,3,2]
+%= X = [2,1,3]
+%= X = [2,3,1]
+%= X = [3,1,2]
+%= X = [3,2,1]
+%= no
