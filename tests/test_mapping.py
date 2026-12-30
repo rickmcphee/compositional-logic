@@ -1,7 +1,8 @@
-from analysis_support import F, T
+from analysis_support import F, T, db
 
 from logic.analysis.mapping import Mapping, Relation
 from logic.analysis.norm import Norm, term_size
+from logic.analysis.program import clauses_for
 from logic.parser import parse_query
 from logic.terms import spine
 
@@ -63,3 +64,13 @@ def test_a_new_mapping_knows_nothing():
     m = Mapping(2)
     assert m.propagate()
     assert m.pattern(range(2)) == (F, F)
+
+
+def test_an_empty_bound_does_not_block_a_useful_one():
+    """``x - s >= x - s`` says nothing; ``x - s >= 0`` must still get in."""
+    program = db("p (A:X) (A:S) :- r A, q X S")
+    ((head, (first, second)),) = clauses_for(program, ("p", 2))
+    mapping = Mapping.of([head, first.args, second.args])  # through A: exactly x - s
+    mapping.relate(mapping.nodes(2), [Relation(0, 1, "=")])
+    assert mapping.propagate()
+    assert mapping.relations(mapping.nodes(0)) == {Relation(0, 1, "=")}

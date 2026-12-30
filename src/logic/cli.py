@@ -26,7 +26,21 @@ def _tracer(out):
     return trace
 
 
-def _when_proved(patterns):
+def _known(layout, pattern):
+    """The outermost arguments and parts that are ground, named ``1``, ``1.2``."""
+    names = []
+    work = [(entry, str(i), True) for i, entry in enumerate(layout, 1)][::-1]
+    for ground in pattern:  # a pattern lists each argument followed by its parts
+        entry, name, wanted = work.pop()
+        if ground and wanted:
+            names.append(name)
+        if entry is not None:
+            inside = wanted and not ground
+            work.extend((part, f"{name}.{i}", inside) for i, part in ((2, entry[1]), (1, entry[0])))
+    return names
+
+
+def _when_proved(layout, patterns):
     """In words, the least that must be known, from the least ground patterns."""
     if not patterns:
         return "never proved"
@@ -34,7 +48,7 @@ def _when_proved(patterns):
         return "always proved"
     ways = []
     for pattern in patterns:
-        known = [str(i) for i, ground in enumerate(pattern, 1) if ground]
+        known = _known(layout, pattern)
         if len(known) == 1:
             ways.append((f"argument {known[0]}", "is"))
         else:
@@ -43,9 +57,35 @@ def _when_proved(patterns):
     return "proved when " + ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
 
 
+def _predicate(key):
+    """``conv leq/2``: a predicate as written, with ``_`` for data inside it."""
+    name, count = key[0], key[1]
+    written = [name]
+    shape = list(key[2]) if len(key) > 2 else []
+    while shape and shape[-1] is None:  # the data after the last predicate
+        shape.pop()
+    work = shape[::-1]
+    while work:
+        entry = work.pop()
+        if entry is None:
+            written.append(" _")
+        elif isinstance(entry, str):
+            written.append(entry)
+        else:
+            inner, entries = entry
+            if entries:
+                written.append(f" ({inner}")
+                work.append(")")
+                work.extend(reversed(entries))
+            else:
+                written.append(f" {inner}")
+    return f"{''.join(written)}/{count}"
+
+
 def _show_calls(search, out):
-    for (name, arity), patterns in search.database.call_set().reached(search.asked).items():
-        out.write(f"{name}/{arity}: {_when_proved(patterns)}\n")
+    database = search.database
+    for key, patterns in database.call_set().reached(search.asked).items():
+        out.write(f"{_predicate(key)}: {_when_proved(database.layout(key), patterns)}\n")
 
 
 def _answer_query(search, stdin, out):

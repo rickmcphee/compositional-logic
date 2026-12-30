@@ -51,7 +51,7 @@ def test_recursion_through_negation_can_descend():
     assert proven("p z\np (s X) :- not (p X)", ("p", 1)) == {(T,)}
 
 
-def test_higher_order_is_not_proved_yet():
+def test_an_unbound_predicate_is_not_proved():
     program = "map R nil nil\nmap R (A:X) (B:Y) :- R A B, map R X Y"
     assert proven(program, ("map", 3)) == set()
 

@@ -5,7 +5,8 @@ from itertools import product
 from logic.analysis import CallSet
 from logic.analysis.program import clauses_for, components
 from logic.engine import Database
-from logic.parser import parse_program
+from logic.loader import PRELUDE
+from logic.parser import parse_program, parse_query
 
 T, F = True, False
 
@@ -51,3 +52,15 @@ def proven(text, key):
     """The patterns for which ``key`` is in the call set."""
     calls = CallSet(db(text))
     return {p for p in product((T, F), repeat=key[1]) if calls.terminates(key, p)}
+
+
+def load_text(program, prelude):
+    """The prelude, when asked, followed by ``program``."""
+    clauses = parse_program(PRELUDE.read_text(encoding="utf-8")) if prelude else []
+    return Database(clauses + parse_program(program))
+
+
+def callable_(program, goal, prelude=True):
+    """May prioritised resolution prefer ``goal``?"""
+    database = load_text(program, prelude)
+    return database.call_set().is_callable(parse_query(goal)[0])
