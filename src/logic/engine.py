@@ -4,6 +4,9 @@ Computation rule (which goal next):
   prolog  leftmost goal; a clause body goes in front of the pending goals
   fair    breadth-first: a clause body goes behind the pending goals
           (thesis, Definition 3.4)
+  prioritised
+          fair, but the leftmost goal proved to terminate goes first, with
+          its body in front (thesis, chapter 5)
 Search order (which node of the SLD tree next): depth or breadth.
 
 Negation as failure is safe: ``not G`` waits until G is ground, and is then
@@ -14,6 +17,7 @@ stack, so nothing here recurses.
 from collections import deque
 from dataclasses import dataclass
 
+from .analysis import CallSet
 from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
 NOT = Const("not")
@@ -33,6 +37,7 @@ class _Node:
     answer: tuple  # current values of the query's variables
     selected: int = 0
     clause: int = 0  # next clause to try against the selected goal
+    preferred: bool = False  # selected because it is known to terminate
 
 
 class _Frame:
@@ -51,6 +56,13 @@ class Database:
             name = spine(clause.head)[0].name
             names = tuple(v.name for v in variables((clause.head, *clause.body)))
             self.predicates.setdefault(name, []).append((clause, names))
+        self._call_set = None
+
+    def call_set(self):
+        """Which calls are known to terminate; analysed only when asked."""
+        if self._call_set is None:
+            self._call_set = CallSet(self)
+        return self._call_set
 
 
 def _rename(entry, number):
@@ -77,7 +89,7 @@ class Search:
     """Iterate to get answers: one ``{variable name: term}`` per proof."""
 
     def __init__(self, database, goals, strategy="fair", order="depth", limit=None):
-        if strategy not in ("prolog", "fair") or order not in ("depth", "breadth"):
+        if strategy not in ("prolog", "fair", "prioritised") or order not in ("depth", "breadth"):
             raise ValueError(f"unknown strategy or order: {strategy}, {order}")
         self.database = database
         self.goals = tuple(goals)
@@ -85,7 +97,17 @@ class Search:
         self.order = order
         self.limit = limit
         self.resolutions = 0
+        self.fair_steps = 0  # resolutions of goals not known to terminate
         self.stuck = False  # some branch had only goals that could not be run
+
+    def _choose(self, goals):
+        """``(index of the next goal or None, is it known to terminate)``."""
+        if self.strategy == "prioritised":
+            calls = self.database.call_set()
+            for index, goal in enumerate(goals):
+                if calls.is_callable(goal):
+                    return index, True
+        return _select(goals), False
 
     def __iter__(self):
         query = variables(self.goals)
@@ -114,7 +136,10 @@ class Search:
                     yield {v.name: value for v, value in zip(query, node.answer, strict=True)}
                 continue
 
-            index = node.selected if node.clause else _select(node.goals)
+            if node.clause:
+                index, preferred = node.selected, node.preferred
+            else:
+                index, preferred = self._choose(node.goals)
             if index is None:
                 frame.stuck = True
                 self.stuck = self.stuck or len(frames) == 1
@@ -135,9 +160,11 @@ class Search:
             if self.limit is not None and self.resolutions >= self.limit:
                 raise LimitExceeded(f"gave up after {self.limit} resolutions")
             self.resolutions += 1
+            if self.strategy == "prioritised" and not preferred:
+                self.fair_steps += 1
 
             if node.clause + 1 < len(clauses):
-                later = _Node(node.goals, node.answer, index, node.clause + 1)
+                later = _Node(node.goals, node.answer, index, node.clause + 1, preferred)
                 (frame.frontier.appendleft if breadth else frame.frontier.append)(later)
 
             renamings += 1
@@ -154,7 +181,8 @@ class Search:
             subst = unify(target, clause_head)
             if subst is None:
                 continue
-            goals = body + rest if self.strategy == "prolog" else rest + body
+            in_front = self.strategy == "prolog" or preferred
+            goals = body + rest if in_front else rest + body
             frame.frontier.append(
                 _Node(
                     tuple(substitute(g, subst) for g in goals),

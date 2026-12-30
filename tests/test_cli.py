@@ -73,3 +73,12 @@ def test_bad_file(tmp_path, contents):
     out = io.StringIO()
     assert cli.main([str(path)], io.StringIO(""), out) == 1
     assert "bad.log" in out.getvalue()
+
+
+def test_prioritised_strategy(tmp_path):
+    path = tmp_path / "a.log"
+    path.write_text("join nil Y Y\njoin (A:X) Y (A:Z) :- join X Y Z\n")
+    out = io.StringIO()
+    typed = io.StringIO("join X Y [a].\n.\n")
+    assert cli.main([str(path), "--strategy", "prioritised"], typed, out) == 0
+    assert "X = []" in out.getvalue()

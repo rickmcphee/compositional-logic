@@ -43,7 +43,7 @@ def main(argv=None, stdin=None, stdout=None):
     out = stdout or sys.stdout
     arguments = argparse.ArgumentParser(prog="logic", description=__doc__)
     arguments.add_argument("files", nargs="*", help="programs to load")
-    arguments.add_argument("--strategy", choices=["fair", "prolog"], default="fair")
+    arguments.add_argument("--strategy", choices=["fair", "prolog", "prioritised"], default="fair")
     arguments.add_argument("--search", choices=["depth", "breadth"], default="depth")
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
