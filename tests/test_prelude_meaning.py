@@ -6,13 +6,17 @@ syntax changed, and is never regenerated.
 
 from pathlib import Path
 
-from logic.loader import PRELUDE
-from logic.parser import parse_program
+from logic.loader import standard_clauses
 from logic.terms import App, Var, spine
 
 SNAPSHOT = Path(__file__).parent / "data" / "prelude_meaning.txt"
 
 RENAMED = {"minus": "sub"}
+
+# Predicates given another meaning, or added, since the snapshot.  The queries
+# in programs/prelude/prelude.test cover what they do.  See
+# docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md.
+CHANGED = {"div", "quot", "min", "max"}
 
 
 def _name(const):
@@ -50,7 +54,13 @@ def by_predicate(clauses):
     return [canonical(c) for c in sorted(clauses, key=lambda c: _name(spine(c.head)[0]))]
 
 
+def _head(line):
+    """The predicate that a snapshot line is a clause of."""
+    return line.split(" ", 1)[1].lstrip("(").split(" ", 1)[0].rstrip(")")
+
+
 def test_every_clause_means_what_it_did():
-    clauses = parse_program(PRELUDE.read_text(encoding="utf-8"))
-    kept = by_predicate([c for c in clauses if spine(c.head)[0].name not in ("div", "quot")])
-    assert kept == SNAPSHOT.read_text(encoding="utf-8").splitlines()
+    kept = [c for c in standard_clauses() if spine(c.head)[0].name not in CHANGED]
+    pinned = SNAPSHOT.read_text(encoding="utf-8").splitlines()
+    unchanged = [line for line in pinned if _head(line) not in CHANGED]
+    assert by_predicate(kept) == unchanged

@@ -174,3 +174,22 @@
 %= Q = 6
 %= no
 
+% The smaller and the larger of two numbers.
+?- min (5,3) = M
+%= M = 3
+%= no
+
+% The smaller number may come first.
+?- min (3,5) = M
+%= M = 3
+%= no
+
+% The larger of two numbers.
+?- max (5,3) = M
+%= M = 5
+%= no
+
+% Equal numbers: one answer, not one from each clause.
+?- max (3,3) = M
+%= M = 3
+%= no
