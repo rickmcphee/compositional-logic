@@ -9,7 +9,7 @@ PROGRAM = "p a :- .\np b :- .\nloop :- loop.\n"
 
 @pytest.fixture
 def session(tmp_path):
-    path = tmp_path / "p.log"
+    path = tmp_path / "p.clp"
     path.write_text(PROGRAM)
 
     def run(typed, *options):
@@ -33,8 +33,13 @@ def test_dot_stops(session):
 
 def test_ground_query(session):
     _, out = session("p a.\np c.\n")
-    assert "yes\n[1 resolution, 1 solution]" in out
+    assert "yes\n[2 resolutions, 1 solution]" in out
     assert "no\n[2 resolutions, 0 solutions]" in out
+
+
+def test_search_order_can_still_be_chosen(session):
+    _, out = session("p a.\n", "--search", "depth")
+    assert "yes\n[1 resolution, 1 solution]" in out
 
 
 def test_stuck(session):
@@ -67,20 +72,20 @@ def test_interrupt_returns_to_the_prompt(session, monkeypatch):
 
 @pytest.mark.parametrize("contents", ["p (.", None])
 def test_bad_file(tmp_path, contents):
-    path = tmp_path / "bad.log"
+    path = tmp_path / "bad.clp"
     if contents is not None:
         path.write_text(contents)
     out = io.StringIO()
     assert cli.main([str(path)], io.StringIO(""), out) == 1
-    assert "bad.log" in out.getvalue()
+    assert "bad.clp" in out.getvalue()
 
 
-def test_prioritised_strategy(tmp_path):
-    path = tmp_path / "a.log"
+def test_prioritized_strategy(tmp_path):
+    path = tmp_path / "a.clp"
     path.write_text("join nil Y Y\njoin (A:X) Y (A:Z) :- join X Y Z\n")
     out = io.StringIO()
     typed = io.StringIO("join X Y [a].\n.\n")
-    assert cli.main([str(path), "--strategy", "prioritised"], typed, out) == 0
+    assert cli.main([str(path), "--strategy", "prioritized"], typed, out) == 0
     assert "X = []" in out.getvalue()
 
 
@@ -95,12 +100,12 @@ both X Y :- apply spin X, join X nil Y
 
 @pytest.fixture
 def analysed(tmp_path):
-    path = tmp_path / "c.log"
+    path = tmp_path / "c.clp"
     path.write_text(CALLS)
 
     def run(typed, *options):
         out = io.StringIO()
-        options = ["--no-prelude", "--strategy", "prioritised", *options]
+        options = ["--no-prelude", "--strategy", "prioritized", *options]
         status = cli.main([str(path), *options], io.StringIO(typed), out)
         return status, out.getvalue()
 
@@ -138,10 +143,10 @@ def test_show_calls_after_an_interrupt(analysed, monkeypatch):
 
 
 def test_show_calls_wording_for_always_and_together(tmp_path):
-    path = tmp_path / "w.log"
+    path = tmp_path / "w.clp"
     path.write_text("p a\nq X Y :- e X, e Y, loop X Y\nloop X Y :- loop Y X\ne z\n")
     out = io.StringIO()
-    options = ["--no-prelude", "--strategy", "prioritised", "--show-calls"]
+    options = ["--no-prelude", "--strategy", "prioritized", "--show-calls"]
     cli.main([str(path), *options], io.StringIO("p X.\n.\n"), out)
     assert "p/1: always proved" in out.getvalue()
 
@@ -165,16 +170,26 @@ def test_trace_says_when_it_is_stuck(analysed):
 
 
 @pytest.mark.parametrize("flag", ["--show-calls", "--trace"])
-def test_tracing_needs_the_prioritised_strategy(session, capsys, flag):
+def test_tracing_needs_the_prioritized_strategy(session, capsys, flag):
     with pytest.raises(SystemExit):
-        session("p a.\n", flag)
-    assert "--strategy prioritised" in capsys.readouterr().err
+        session("p a.\n", "--strategy", "fair", flag)
+    assert "--strategy prioritized" in capsys.readouterr().err
+
+
+def test_prioritized_is_the_default_strategy(session):
+    status, out = session("p a.\n", "--trace")
+    assert status == 0 and "take: p a" in out
+
+
+def test_the_british_spelling_is_an_alias(session):
+    status, out = session("p a.\n", "--strategy", "prioritised", "--trace")
+    assert status == 0 and "take: p a" in out
 
 
 def test_show_calls_names_instances():
     out = io.StringIO()
     typed = "geq 1 N.\n.\nfilter (leq 2) [3] Y.\n.\n"
-    cli.main(["--strategy", "prioritised", "--show-calls"], io.StringIO(typed), out)
+    cli.main(["--strategy", "prioritized", "--show-calls"], io.StringIO(typed), out)
     assert "conv leq/2: proved when argument 1 is known, or argument 2" in out.getvalue()
     assert "filter (leq _)/3: " in out.getvalue()
 
@@ -182,5 +197,5 @@ def test_show_calls_names_instances():
 def test_show_calls_names_the_parts_of_a_tuple():
     out = io.StringIO()
     typed = "add (2,N) K.\n.\nappend ([1],Y) Z.\n.\n"
-    cli.main(["--strategy", "prioritised", "--show-calls"], io.StringIO(typed), out)
+    cli.main(["--strategy", "prioritized", "--show-calls"], io.StringIO(typed), out)
     assert "add/2: proved when argument 1.1 is known, or argument 2\n" in out.getvalue()

@@ -1,4 +1,4 @@
-"""Parser for `.log` programs and queries.
+"""Parser for `.clp` programs and queries.
 
 The syntax is ``grammar.lark``; this module builds a term for each of its rules
 while Lark parses, so no tree is built and nothing recurses over the input.

@@ -1,4 +1,4 @@
-% Graph queries.  Start with:  logic programs/graph/graph.log
+% Graph queries.  Start with:  logic programs/graph/graph.clp
 
 % Is d reachable from a?  Depth-first search would circle the cycle for
 % ever, so search breadth-first.

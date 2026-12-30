@@ -17,23 +17,23 @@ pip install -e .
 ```
 
 ```bash
-logic programs/lup/lup.log
+logic programs/lup/lup.clp
 ```
 
 ```
 # :- lupseq [2,1,3] S
-S = [2,3] ?
+S = [1,3] ?
 ```
 
 Enter shows the next answer and `.` stops.
 
 | Option | Values |
 |---|---|
-| `--strategy` | `fair` (default), `prolog`, `prioritised` |
-| `--search` | `depth` (default), `breadth` |
+| `--strategy` | `prioritized` (default; `prioritised` also works), `fair`, `prolog` |
+| `--search` | `breadth` (default with `prioritized`), `depth` (default otherwise) |
 | `--limit` | stop a query after this many resolutions |
-| `--trace` | with `prioritised`, print each goal chosen, and why |
-| `--show-calls` | with `prioritised`, print what is proved after each query |
+| `--trace` | with `prioritized`, print each goal chosen, and why |
+| `--show-calls` | with `prioritized`, print what is proved after each query |
 | `--no-prelude` | do not load the standard prelude |
 
 ## Language
@@ -56,7 +56,7 @@ those same arguments. So `grandparent ann Y` becomes
 kind. They are alternatives, tried in the order written.
 
 A rule with several goals, from
-[`sorting.log`](programs/sorting/sorting.log):
+[`sorting.clp`](programs/sorting/sorting.clp):
 
 ```
 qsort [] []
@@ -92,8 +92,8 @@ Tightest first.
 - The prelude defines what the symbols stand for. With `--no-prelude` they still
   parse, but nothing defines them.
 
-From [`relations.log`](programs/relations/relations.log) and
-[`lup.log`](programs/lup/lup.log):
+From [`relations.clp`](programs/relations/relations.clp) and
+[`lup.clp`](programs/lup/lup.clp):
 
 ```
 sibling = parent . ~parent & distinct
@@ -134,7 +134,7 @@ that cannot get that far is reported as stuck rather than answered "no".
 - A fact may be written `head`, `head.` or `head :- .`.
 - A query is one line, and `# :-`, `?-` and the final `.` are optional.
 
-From [`parser.log`](programs/parser/parser.log), where each indented line
+From [`parser.clp`](programs/parser/parser.clp), where each indented line
 starts with `|`:
 
 ```
@@ -149,7 +149,7 @@ Without the dots, `p a q b` is one fact, `p` with three arguments.
 
 ## The prelude
 
-[`src/logic/prelude.log`](src/logic/prelude.log) is loaded before every
+[`src/logic/prelude.clp`](src/logic/prelude.clp) is loaded before every
 program. It builds up in order: primitives, pairs, natural numbers, relational
 combinators (`conv`, `comp`, `cup`, `cap`, `par`, `closure`, ...), lists,
 higher-order list relations (`map`, `filter`, `foldr`, ...) and specification
@@ -170,7 +170,7 @@ another name, or run with `--no-prelude`.
 
 ## Programs
 
-Each folder in `programs/` has a `.log` program and a `.test` file of described
+Each folder in `programs/` has a `.clp` program and a `.test` file of described
 queries to try. The test suite checks every answer in the `.test` files.
 
 | Folder | What it shows |
@@ -191,16 +191,17 @@ queries to try. The test suite checks every answer in the `.test` files.
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
 | Fair tabled resolution (thesis chapter 4) | not started |
-| Prioritised fair resolution (chapter 5) | done |
+| Prioritized fair resolution (chapter 5) | done |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
 far more expensive (thesis, chapter 6). Queries in the `.test` files that need
-`--strategy prolog` say so.
+`--strategy prolog` say so. The others are checked under both `prioritized` and
+`fair`.
 
-### Prioritised resolution
+### Prioritized resolution
 
-`--strategy prioritised` is fair resolution, except that the leftmost goal
-proved to terminate, given which of its arguments are ground, goes first. The
+The default, `--strategy prioritized`, is fair resolution, except that the
+leftmost goal proved to terminate, given which of its arguments are ground, goes first. The
 proof is the termination analysis of chapter 5, made as goals are met. A goal
 that is not proved takes a fair step, so the answers are the same as under
 `fair`, though they may come in another order. Where `fair` is stuck on a
@@ -211,7 +212,7 @@ under `fair` then do, such as `qsort X [1,2,3]`.
 To see what the analysis did, run with `--show-calls` and `--trace`:
 
 ```
-$ logic programs/sorting/sorting.log --strategy prioritised --show-calls
+$ logic programs/sorting/sorting.clp --show-calls
 # :- qsort X [1,2]
 ```
 
@@ -226,8 +227,11 @@ is analysed as a first-order *instance* of its own, listed as `map succ` or
 clause head has a tuple, the analysis also sees its parts, listed as `argument
 1.1`; this goes beyond the thesis.
 
-With infinitely many answers, the depth-first search may follow one endless
-branch and show none, where `fair` shows some. `--search breadth` finds them.
+Prioritized resolution searches breadth first. Depth first, it can follow one
+endless branch and show no answers, as for `foldr append [] X [1,2]`, because
+the goal it runs early gives the others arguments that never let them end.
+Breadth first may keep many more branches in memory; `--search depth` chooses
+the other order. Answers can come in a different order under the two.
 
 The analysis is cautious, and these limits show:
 

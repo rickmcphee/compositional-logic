@@ -1,4 +1,4 @@
-% Relational queries.  Start with:  logic programs/relations/relations.log
+% Relational queries.  Start with:  logic programs/relations/relations.clp
 
 % Composition: parent then parent.
 ?- grandparent ann Y
@@ -12,6 +12,15 @@
 %= no
 
 % Closure: all of ann's descendants.
+?- ancestor ann Y
+%= Y = bob
+%= Y = cat
+%= Y = dan
+%= Y = eve
+%= no
+
+% The same under fair, which searches depth first: one line at a time.
+%! --strategy fair
 ?- ancestor ann Y
 %= Y = bob
 %= Y = dan

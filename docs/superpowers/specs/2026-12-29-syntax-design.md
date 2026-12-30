@@ -23,7 +23,7 @@ qsort [] []
 - Point-free definitions that work at any number of arguments.
 - A small fixed set of symbols with sensible precedence.
 - List brackets, and no compulsory full stops or `:- .`.
-- Every existing `.log` and `.test` file still parses, with the same meaning.
+- Every existing `.clp` and `.test` file still parses, with the same meaning.
 
 ## Non-goals
 

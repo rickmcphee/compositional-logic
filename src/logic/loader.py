@@ -6,7 +6,7 @@ from .engine import Database
 from .parser import ParseError, parse_program
 from .terms import spine
 
-PRELUDE = Path(__file__).with_name("prelude.log")
+PRELUDE = Path(__file__).with_name("prelude.clp")
 
 
 class LoadError(Exception):

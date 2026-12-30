@@ -18,7 +18,7 @@ dev = ["pytest>=8", "pytest-cov>=5", "ruff==0.17.8", "mypy>=1.14", "interegular"
 logic = "logic.cli:main"
 
 [tool.setuptools.package-data]
-logic = ["prelude.log", "*.lark"]
+logic = ["prelude.clp", "*.lark"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

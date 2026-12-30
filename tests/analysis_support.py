@@ -61,6 +61,6 @@ def load_text(program, prelude):
 
 
 def callable_(program, goal, prelude=True):
-    """May prioritised resolution prefer ``goal``?"""
+    """May prioritized resolution prefer ``goal``?"""
     database = load_text(program, prelude)
     return database.call_set().is_callable(parse_query(goal)[0])

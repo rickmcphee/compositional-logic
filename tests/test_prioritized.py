@@ -13,13 +13,37 @@ from logic.printer import show
 from logic.terms import Const, spine, substitute, variables
 
 
-def run(program, query, strategy="prioritised", limit=200_000):
+def run(program, query, strategy="prioritized", limit=200_000):
     search = Search(db(program), parse_query(query), strategy=strategy, limit=limit)
     return list(search), search
 
 
 def lst(n):
     return ":".join("abcdefghijklmno"[:n]) + ":nil"
+
+
+def test_a_search_is_prioritized_unless_told_otherwise():
+    search = Search(db(REVERSE), parse_query(f"reverse ({lst(5)}) Y."))
+    list(search)
+    assert search.resolutions == 42
+
+
+def test_prioritized_searches_breadth_first_unless_told_otherwise():
+    # Depth first, this follows one endless branch: X = [], [], [], ...
+    query = parse_query("foldr append [] X [1,2].")
+    assert next(iter(Search(load(), query, limit=1000)), None) is not None
+    with pytest.raises(LimitExceeded):
+        next(iter(Search(load(), query, order="depth", limit=1000)))
+
+
+@pytest.mark.parametrize("strategy", ["prolog", "fair"])
+def test_other_strategies_still_search_depth_first(strategy):
+    assert Search(load(), parse_query("id a a."), strategy=strategy).order == "depth"
+
+
+@pytest.mark.parametrize("strategy", ["prioritized", "prioritised"])
+def test_either_spelling_of_the_strategy(strategy):
+    assert run(REVERSE, f"reverse ({lst(5)}) Y.", strategy=strategy)[1].resolutions == 42
 
 
 @pytest.mark.parametrize(
@@ -51,11 +75,11 @@ def test_proved_goals_take_no_fair_step(program, query):
 
 
 def test_unproved_goals_take_fair_steps():
-    search = Search(db("p a\np X :- q X\nq b"), parse_query("p X."), strategy="prioritised")
+    search = Search(db("p a\np X :- q X\nq b"), parse_query("p X."), strategy="prioritized")
     assert len(list(search)) == 2 and search.fair_steps == 0
-    search = Search(db(APPEND), parse_query("append X Y Z."), strategy="prioritised")
+    search = Search(db(APPEND), parse_query("append X Y Z."), strategy="prioritized")
     next(iter(search))
-    assert search.fair_steps == 1
+    assert search.fair_steps == 2  # breadth first tries both clauses before answering
 
 
 @pytest.mark.parametrize("query", ["X a.", "not (p X)."])
@@ -85,13 +109,13 @@ def _finished(database, query, strategy, limit):
 )
 def test_same_answers_as_fair(path, query):
     """Changing the computation rule may change the order of answers, no more."""
-    program = path.with_suffix(".log")
+    program = path.with_suffix(".clp")
     database = load([program] if program.exists() else [])
     try:
         expected = _finished(database, query, "fair", 20_000)
     except LimitExceeded:
         pytest.skip("fair does not finish")
-    assert _finished(database, query, "prioritised", 200_000) == expected
+    assert _finished(database, query, "prioritized", 200_000) == expected
 
 
 LESS = "less z (s Y)\nless (s X) (s Y) :- less X Y\n"
@@ -140,7 +164,7 @@ def test_every_proved_call_finishes(program):
             for sample in ["z", "(s (s z))", "[a,b,c]", "(a, b)"]:
                 args = [sample if ground else f"V{i}" for i, ground in enumerate(pattern)]
                 goal = " ".join([name, *args]) + "."
-                list(Search(database, parse_query(goal), strategy="prioritised", limit=20_000))
+                list(Search(database, parse_query(goal), strategy="prioritized", limit=20_000))
 
 
 def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
@@ -153,12 +177,12 @@ def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
 @pytest.mark.parametrize("program, goal", PROVED + TUPLES)
 def test_proved_higher_order_calls_finish(program, goal):
     database = load_text(program, prelude=True)
-    search = Search(database, parse_query(goal), strategy="prioritised", limit=20_000)
+    search = Search(database, parse_query(goal), strategy="prioritized", limit=20_000)
     list(search)
     assert not search.stuck
 
 
-@pytest.mark.parametrize("strategy", ["fair", "prioritised"])
+@pytest.mark.parametrize("strategy", ["fair", "prioritized"])
 def test_an_unbound_predicate_is_stuck(strategy):
     search = Search(load([]), parse_query("map R [1] Y."), strategy=strategy, limit=20_000)
     assert list(search) == [] and search.stuck

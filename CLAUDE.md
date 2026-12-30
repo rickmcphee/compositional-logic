@@ -9,7 +9,7 @@ failure. The design is in `docs/superpowers/specs/`.
 ```bash
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy && python -m pytest
-logic programs/lup/lup.log
+logic programs/lup/lup.clp
 ```
 
 Run all four checks before saying work is done. CI runs the same ones.
@@ -21,10 +21,10 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/layout.py`: where clauses end
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
 - `src/logic/engine.py`: resolution, goal selection, negation
-- `src/logic/analysis/`: termination analysis for `--strategy prioritised`
-- `src/logic/loader.py`, `prelude.log`: the standard prelude and loading
+- `src/logic/analysis/`: termination analysis for `--strategy prioritized`
+- `src/logic/loader.py`, `prelude.clp`: the standard prelude and loading
 - `src/logic/cli.py`: the `# :-` prompt
-- `programs/<name>/`: `<name>.log` plus `<name>.test` (`prelude` has only the test)
+- `programs/<name>/`: `<name>.clp` plus `<name>.test` (`prelude` has only the test)
 
 ## Invariants
 
@@ -32,7 +32,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - Never recurse over terms or proofs; use an explicit stack. Long lists and deep
   negation must not raise `RecursionError`.
 - Unification keeps the occurs check.
-- Prioritised resolution prefers a goal only if the analysis proves it
+- Prioritized resolution prefers a goal only if the analysis proves it
   terminates. When in doubt it does not.
 - A negated goal runs only when ground. A query that cannot proceed is "stuck",
   never "no".
@@ -55,7 +55,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `[a,b]` is `a:b:nil` and `(a,b,c)` is `pair a (pair b c)`.
 - A clause starts in the first column; indented lines continue it. A final `.`
   is optional. Do not put two clauses on a line: `f = g. h a.` is a composition.
-- `fair` is the default strategy. Check a new prelude predicate under both
+- `prioritized` is the default strategy, and searches breadth first. Check a new prelude predicate under it,
   `fair` and `prolog`, and run it backwards.
 - Programs may not add clauses to a prelude predicate.
 

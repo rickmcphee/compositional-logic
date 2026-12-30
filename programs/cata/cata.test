@@ -1,4 +1,4 @@
-% Fold queries.  Start with:  logic programs/cata/cata.log
+% Fold queries.  Start with:  logic programs/cata/cata.clp
 % inr (inr (inl unit)) is the number two.
 
 % Read a tagged numeral.
