@@ -18,6 +18,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from .analysis import CallSet
+from .analysis.predicates import predicate_positions
 from .analysis.program import literal
 from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
@@ -58,6 +59,13 @@ class Database:
             names = tuple(v.name for v in variables((clause.head, *clause.body)))
             self.predicates.setdefault(name, []).append((clause, names))
         self._call_set = None
+        self._predicate_positions = None
+
+    def predicate_positions(self):
+        """Which arguments are predicates; worked out only when asked."""
+        if self._predicate_positions is None:
+            self._predicate_positions = predicate_positions(self)
+        return self._predicate_positions
 
     def call_set(self):
         """Which calls are known to terminate; analysed only when asked."""
