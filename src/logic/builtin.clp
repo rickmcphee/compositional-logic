@@ -144,6 +144,9 @@ rsh (A,B,C) = ((A,B),C)
 (R || S) == S
 (R && S) A = B if R A = B, S A = B              % cap R S: intersection
 (R | S) (A,C) = (B,D) if R A = B, S C = D       % par R S: side by side
+test P X = X if P X                             % identity where P holds
+inl A = inl A                                   % A, tagged left
+inr A = inr A                                   % A, tagged right
 % complement (A, B known); inside "not" a goal is written without =
 neg R A = B if not (R A B)
 

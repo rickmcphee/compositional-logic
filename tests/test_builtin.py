@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 from logic.engine import Search
-from logic.loader import BUILTIN, PRELUDE, load
+from logic.loader import BUILTIN, PRELUDE, LoadError, load
 from logic.parser import parse_program, parse_query
+from logic.printer import show
 from logic.terms import App, Const, spine
 
 PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
@@ -62,3 +63,16 @@ def test_still_finishes_backwards_under_prolog(query, count):
 
 def test_samelength_is_gone():
     assert not {"samelength", "zipWith"} & set(load().predicates)
+
+
+def test_segment_backwards():
+    search = Search(load(), parse_query("segment P = [1,2]."), limit=10_000)
+    assert {show(answer["P"]) for answer in search} == {"[]", "[1]", "[2]", "[1,2]"}
+
+
+@pytest.mark.parametrize("name", ["test", "top"])
+def test_new_names_are_reserved(tmp_path, name):
+    path = tmp_path / "p.clp"
+    path.write_text(f"{name} a b\n", encoding="utf-8")
+    with pytest.raises(LoadError, match="already defined"):
+        load([path])

@@ -16,7 +16,8 @@ RENAMED = {"minus": "sub", "zipwith": "zipWith"}  # to the snapshot's names
 # Predicates given another meaning, or added, since the snapshot.  The queries
 # in programs/prelude/prelude.test cover what they do.  See
 # docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md.
-CHANGED = {"div", "quot", "min", "max", "samelength", "reverse", "perm", "top"}
+CHANGED = {"div", "quot", "min", "max", "samelength", "reverse", "perm"}
+ADDED = {"top", "test", "inl", "inr", "dom", "ran", "either", "under", "segment"}
 
 
 def _name(const):
@@ -60,7 +61,7 @@ def _head(line):
 
 
 def test_every_clause_means_what_it_did():
-    kept = [c for c in standard_clauses() if spine(c.head)[0].name not in CHANGED]
+    kept = [c for c in standard_clauses() if spine(c.head)[0].name not in CHANGED | ADDED]
     pinned = SNAPSHOT.read_text(encoding="utf-8").splitlines()
     unchanged = [line for line in pinned if _head(line) not in CHANGED]
     assert by_predicate(kept) == unchanged

@@ -17,6 +17,10 @@ zip == zipwith id                               % list of pairs
 
 concat == foldr append []
 
+% A run of neighbouring elements.  Under prolog, asking for every segment of a
+% list finds them all and then does not finish.
+segment == suffix . prefix
+
 shorter == ~length . leq . length
 longer == ~shorter
 
@@ -29,6 +33,11 @@ snd R == id | R                                 % R on the right part
 curry R A B == R (A,B)
 uncurry R (A,B) == R A B
 R+ == R* . R                                    % closure R: one or more times
+dom R == id && (~R . R)                         % identity where R is defined
+ran R == dom (~R)                               % identity on what R gives
+either R S == R . ~inl || S . ~inr              % R or S, by the tag
+% every input C that R relates to A, S relates to B (A, B known)
+under R S == neg (neg S . ~R)
 
 % minimum R S A = B: B is a result of S from A, and R B C holds for every
 % result C.  R reads "is at least as good as".  A must be known.
