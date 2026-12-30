@@ -13,7 +13,7 @@ gt == ~lt                                       % M > N
 
 %%%% Lists %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-zip == zipWith id                               % list of pairs
+zip == zipwith id                               % list of pairs
 
 concat == foldr append []
 

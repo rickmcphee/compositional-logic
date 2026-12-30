@@ -85,8 +85,8 @@
 %= Front = [1,2], Same = [1,2], Rest = [2]
 %= no
 
-% zipWith combines two lists with a relation on pairs.
-?- zipWith add ([1,2],[3,4]) = Z
+% zipwith combines two lists with a relation on pairs.
+?- zipwith add ([1,2],[3,4]) = Z
 %= Z = [4,6]
 %= no
 
@@ -192,4 +192,9 @@
 % Equal numbers: one answer, not one from each clause.
 ?- max (3,3) = M
 %= M = 3
+%= no
+
+% top relates any two things, so two terms known in full give one yes.
+?- top 1 = 2
+%= yes
 %= no

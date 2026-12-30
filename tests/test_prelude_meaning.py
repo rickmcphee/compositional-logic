@@ -11,12 +11,12 @@ from logic.terms import App, Var, spine
 
 SNAPSHOT = Path(__file__).parent / "data" / "prelude_meaning.txt"
 
-RENAMED = {"minus": "sub"}
+RENAMED = {"minus": "sub", "zipwith": "zipWith"}  # to the snapshot's names
 
 # Predicates given another meaning, or added, since the snapshot.  The queries
 # in programs/prelude/prelude.test cover what they do.  See
 # docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md.
-CHANGED = {"div", "quot", "min", "max"}
+CHANGED = {"div", "quot", "min", "max", "samelength", "reverse", "perm", "top"}
 
 
 def _name(const):

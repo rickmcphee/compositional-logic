@@ -4,8 +4,11 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
+from logic.engine import Search
 from logic.loader import BUILTIN, PRELUDE, load
-from logic.parser import parse_program
+from logic.parser import parse_program, parse_query
 from logic.terms import App, Const, spine
 
 PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
@@ -47,3 +50,15 @@ def test_both_files_are_packaged():
     assert {"builtin.clp", "prelude.clp"} <= set(
         data["tool"]["setuptools"]["package-data"]["logic"]
     )
+
+
+@pytest.mark.parametrize(
+    ("query", "count"), [("reverse X = [1,2,3].", 1), ("perm X = [1,2,3].", 6)]
+)
+def test_still_finishes_backwards_under_prolog(query, count):
+    search = Search(load(), parse_query(query), strategy="prolog", limit=10_000)
+    assert len(list(search)) == count
+
+
+def test_samelength_is_gone():
+    assert not {"samelength", "zipWith"} & set(load().predicates)

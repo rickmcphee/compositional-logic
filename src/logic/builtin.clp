@@ -60,7 +60,7 @@ leq (M+1) = N+1 if leq M = N
 length [] = 0
 length (A:X) = N+1 if length X = N
 
-reverse X = Y if samelength X = Y, revonto (X,[]) = Y
+reverse X = Y if map top X = Y, revonto (X,[]) = Y
 revonto ([],Y) = Y                              % reverse X in front of Y
 revonto (A:X,Y) == revonto (X,A:Y)
 
@@ -88,8 +88,8 @@ drop (N+1,A:X) == drop (N,X)
 map R [] = []
 map R (A:X) = B:Y if R A = B, map R X = Y
 
-zipWith R ([],[]) = []
-zipWith R (A:X,B:Y) = C:Z if R (A,B) = C, zipWith R (X,Y) = Z
+zipwith R ([],[]) = []
+zipwith R (A:X,B:Y) = C:Z if R (A,B) = C, zipwith R (X,Y) = Z
 
 filter P [] = []                                % elements must be known
 filter P (A:X) = A:Y if P A, filter P X = Y
@@ -103,18 +103,17 @@ foldl R C (A:X) = D if R (C,A) = B, foldl R B X = D
 
 cons (H,T) = H:T
 
+top A = B                                       % relates any two things
+
 wrap A = [A]                                    % one-element list
 
 append ([],Y) = Y
 append (A:X,Y) = A:Z if append (X,Y) = Z
 
-samelength [] = []
-samelength (A:X) = B:Y if samelength X = Y
-
-% Not  perm == samelength && permute:  under the fair strategy the extra step
-% makes the first answer of  (ordered . perm) [1,2,3,4,5,6] = Y  take 5265
-% resolutions instead of 97, and the gap grows with the list.
-perm X = Y if samelength X = Y, permute X = Y
+% Not  perm == map top && permute:  under the fair strategy the extra step
+% makes the first answer of  (ordered . perm) [1,2,3,4,5,6] = Y  take 5842
+% resolutions instead of 108, and the gap grows with the list.
+perm X = Y if map top X = Y, permute X = Y
 
 prefix P = L if append (P,S) = L
 suffix S = L if append (P,S) = L                % after some P
