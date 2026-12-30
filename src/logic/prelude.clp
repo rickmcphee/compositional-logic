@@ -20,7 +20,6 @@ concat == foldr append []
 % A run of neighbouring elements.  Under prolog, asking for every segment of a
 % list finds them all and then does not finish.
 segment == suffix . prefix
-member == suffix . cons . ~outl                 % member A L
 prefix == append . ~outl                        % prefix P L: P starts L
 suffix == append . ~outr                        % suffix S L: S ends L
 ordered == test sorted                          % identity on sorted lists

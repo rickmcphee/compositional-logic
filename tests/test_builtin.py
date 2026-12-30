@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from logic.engine import Search
+from logic.engine import Database, Search
 from logic.loader import BUILTIN, PRELUDE, LoadError, load
 from logic.parser import parse_program, parse_query
 from logic.printer import show
@@ -80,5 +80,17 @@ def test_new_names_are_reserved(tmp_path, name):
 
 def test_rewritten_with_combinators():
     defined = {spine(c.head)[0].name for c in clauses(PRELUDE)}
-    assert {"member", "prefix", "suffix", "ordered", "star"} <= defined
+    assert {"prefix", "suffix", "ordered", "star"} <= defined
     assert not {"shorter", "longer"} & set(load().predicates)
+
+
+def test_filtering_by_member_stays_cheap():
+    # member as a definition takes over ten times as many resolutions here.
+    query = parse_query("filter (~member [2,4,6]) [1,2,3,4,5,6,7,8,9,10] = Y.")
+    search = Search(load(), query, strategy="fair", limit=3_000)
+    assert [show(answer["Y"]) for answer in search] == ["[2,4,6]"]
+
+
+def test_builtin_runs_by_itself():
+    search = Search(Database(clauses(BUILTIN)), parse_query("perm [1,2] = Y."), limit=1_000)
+    assert [show(answer["Y"]) for answer in search] == ["[1,2]", "[2,1]"]

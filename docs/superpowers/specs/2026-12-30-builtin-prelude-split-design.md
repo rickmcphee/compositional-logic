@@ -33,7 +33,7 @@ costs much more.
 | Pairs and data | `id` `outl` `outr` `swap` `fork` `lsh` `rsh` `succ` `cons` `wrap` `top` `inl` `inr` |
 | Core combinators | `~R` `R . S` `R && S` `R \| S` `R \|\| S` `neg` `test` |
 | Arithmetic | `add` `sub` `mul` `div` `quot` `min` `max` `leq` |
-| Lists | `length` `append` `reverse` `revonto` `select` `permute` `perm` `subseq` `take` `drop` `map` `zipwith` `filter` `foldr` `foldl` `sorted` |
+| Lists | `length` `append` `reverse` `revonto` `member` `select` `permute` `perm` `subseq` `take` `drop` `map` `zipwith` `filter` `foldr` `foldl` `sorted` |
 
 New here:
 
@@ -88,7 +88,6 @@ concat == foldr append []
 prefix == append . ~outl
 suffix == append . ~outr
 segment == suffix . prefix
-member == suffix . cons . ~outl
 ordered == test sorted
 ```
 
@@ -129,9 +128,9 @@ request 7.
 
 | Change | Effect |
 |---|---|
-| `prefix`, `suffix` as definitions | same answers, about 1.4 times the cost |
-| `member` as a definition | same answers, about 2.3 times the cost |
-| `ordered`, `R*` as definitions | same answers, 5 to 25% more |
+| `prefix`, `suffix` as definitions | same answers, up to about 2.5 times the cost |
+| `member` as a definition | rejected: over ten times the cost under `fair` when filtering with it |
+| `ordered`, `R*` as definitions | same answers, up to about twice the cost for `ordered` and 25% more for `R*` |
 | `map top` for `samelength` | same answers, up to about 20% more |
 | `N+1 <= M` in `min` and `max` | same answers, one resolution fewer on `(3,5)` and `(5,3)` |
 
@@ -165,9 +164,9 @@ prelude with a snapshot and has to change. The trial's `lup.clp` carried
 
 ## Not part of this
 
-The first answer of `(ordered . perm) [1,2,3,4,5,6] = Y` takes 15,026
-resolutions under `prioritized` and 97 under `fair`, with or without this
-split. It deserves its own look.
+The first answer of `(ordered . perm) [1,2,3,4,5,6] = Y` takes about
+15,000 resolutions under `prioritized` and under 100 under `fair`, both before
+and after this split. It deserves its own look.
 
 ## Left to the builder
 

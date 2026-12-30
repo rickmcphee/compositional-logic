@@ -18,7 +18,7 @@ RENAMED = {"minus": "sub", "zipwith": "zipWith"}  # to the snapshot's names
 # in programs/prelude/prelude.test cover what they do.  See
 # docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md.
 CHANGED = {"div", "quot", "min", "max", "samelength", "reverse", "perm"}
-CHANGED |= {"member", "prefix", "suffix", "ordered", "star"}
+CHANGED |= {"prefix", "suffix", "ordered", "star"}
 # Left the prelude for a program, unchanged, so the snapshot still checks them.
 MOVED = {"shorter", "longer"}
 LUP = Path(__file__).parents[1] / "programs" / "lup" / "lup.clp"

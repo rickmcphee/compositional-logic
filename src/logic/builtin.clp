@@ -64,6 +64,12 @@ reverse X = Y if map top X = Y, revonto (X,[]) = Y
 revonto ([],Y) = Y                              % reverse X in front of Y
 revonto (A:X,Y) == revonto (X,A:Y)
 
+% Not  member == suffix . cons . ~outl:  the extra steps put off the failure
+% of  filter (member ...),  which under fair then takes over ten times as many
+% resolutions.
+member A (A:X)
+member A (B:X) if member A X
+
 select (A,A:X) = X                              % take one A out of a list
 select (A,B:X) = B:Y if select (A,X) = Y
 
@@ -108,8 +114,8 @@ append ([],Y) = Y
 append (A:X,Y) = A:Z if append (X,Y) = Z
 
 % Not  perm == map top && permute:  under the fair strategy the extra step
-% makes the first answer of  (ordered . perm) [1,2,3,4,5,6] = Y  take 5842
-% resolutions instead of 108, and the gap grows with the list.
+% makes the first answer of  (ordered . perm) [2,1,4,3,6,5] = Y  take 5234
+% resolutions instead of 2453.
 perm X = Y if map top X = Y, permute X = Y
 
 sorted []

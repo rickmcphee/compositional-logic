@@ -258,3 +258,78 @@
 % [3,2] is not: the order differs.
 ?- segment [3,2] = [1,2,3]
 %= no
+
+% test run backwards: the value that passes and gives 3 is 3.
+?- test (leq 2) X = 3
+%= X = 3
+%= no
+
+% dom backwards: 3 is in the domain of predecessor.
+?- dom ~succ X = 3
+%= X = 3
+%= no
+
+% ran backwards: 3 is in the range of successor.
+?- ran succ X = 3
+%= X = 3
+%= no
+
+% 2 is a member of [1,2,3].
+?- member 2 [1,2,3]
+%= yes
+%= no
+
+% Every member of [1,2], in order.
+?- member X [1,2]
+%= X = 1
+%= X = 2
+%= no
+
+% Every prefix of a list, shortest first.
+?- prefix P = [1,2]
+%= P = []
+%= P = [1]
+%= P = [1,2]
+%= no
+
+% [2] does not start [1,2].
+?- prefix [2] [1,2]
+%= no
+
+% The permutations of [1,2].
+?- perm [1,2] = Y
+%= Y = [1,2]
+%= Y = [2,1]
+%= no
+
+% perm backwards: the lists that permute to [1,2].
+?- perm X = [1,2]
+%= X = [1,2]
+%= X = [2,1]
+%= no
+
+% A sorted list is ordered.
+?- ordered [1,2] = M
+%= M = [1,2]
+%= no
+
+% An unsorted one is not.
+?- ordered [2,1] = M
+%= no
+
+% ordered backwards: it gives back the same list.
+?- ordered L = [1,2]
+%= L = [1,2]
+%= no
+
+% Any number of successors, none first. There is no end to them.
+?- succ* 0 = N
+%= N = 0
+%= N = 1
+%= N = 2
+
+% Backwards from 2: the numbers 2 can be reached from. It never says no.
+?- succ* X = 2
+%= X = 2
+%= X = 1
+%= X = 0
