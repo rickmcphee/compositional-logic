@@ -5,12 +5,12 @@ parent ann cat
 parent bob dan
 parent cat eve
 
-grandparent = parent . parent
-child = ~parent
-ancestor = parent+
+grandparent == parent . parent
+child == ~parent
+ancestor == parent+
 
-distinct = neg id
-sibling = parent . ~parent & distinct
+distinct == neg id
+sibling == parent . ~parent && distinct
 
 % Relational division: who has passed every required module?
 required logic
@@ -21,5 +21,5 @@ passed kim logic
 passed kim algebra
 passed lee logic
 
-missing S :- required M, not (passed S M)
-graduate S :- student S, not (missing S)
+missing S if required M, not (passed S M)
+graduate S if student S, not (missing S)

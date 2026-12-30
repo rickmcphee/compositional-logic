@@ -23,18 +23,18 @@ def test_perm():  # thesis, section 6.3
 
 
 def test_mutual_recursion():
-    program = "even z\neven (s N) :- odd N\nodd (s N) :- even N"
+    program = "even z\neven (s N) if odd N\nodd (s N) if even N"
     assert proven(program, ("even", 1)) == {(T,)}
 
 
 @pytest.mark.parametrize(
     "program",
     [
-        "p X :- p X",
-        "p z\np X :- p (s X)",
-        "p X :- q X\nq X :- p X",
-        "p X :- not (p X)",
-        "p X :- not (e Y)\ne a",
+        "p X if p X",
+        "p z\np X if p (s X)",
+        "p X if q X\nq X if p X",
+        "p X if not (p X)",
+        "p X if not (e Y)\ne a",
     ],
 )
 def test_loops_and_floundering_are_not_proved(program):
@@ -42,19 +42,19 @@ def test_loops_and_floundering_are_not_proved(program):
 
 
 def test_left_recursion_is_not_proved():
-    program = "edge a b\npath X Y :- path X Z, edge Z Y\npath X Y :- edge X Y"
+    program = "edge a b\npath X Y if path X Z, edge Z Y\npath X Y if edge X Y"
     assert proven(program, ("path", 2)) == set()
     assert proven(program, ("edge", 2)) == ALL2
 
 
 def test_recursion_through_negation_can_descend():
-    assert proven("p z\np (s X) :- not (p X)", ("p", 1)) == {(T,)}
+    assert proven("p z\np (s X) if not (p X)", ("p", 1)) == {(T,)}
 
 
 def test_an_unbound_predicate_is_not_proved():
-    program = "map R nil nil\nmap R (A:X) (B:Y) :- R A B, map R X Y"
+    program = "map R nil nil\nmap R (A:X) (B:Y) if R A B, map R X Y"
     assert proven(program, ("map", 3)) == set()
 
 
 def test_undefined_predicate_terminates():
-    assert proven("p X :- nothing X", ("p", 1)) == {(T,), (F,)}
+    assert proven("p X if nothing X", ("p", 1)) == {(T,), (F,)}

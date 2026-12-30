@@ -75,7 +75,7 @@ def test_proved_goals_take_no_fair_step(program, query):
 
 
 def test_unproved_goals_take_fair_steps():
-    search = Search(db("p a\np X :- q X\nq b"), parse_query("p X."), strategy="prioritized")
+    search = Search(db("p a\np X if q X\nq b"), parse_query("p X."), strategy="prioritized")
     assert len(list(search)) == 2 and search.fair_steps == 0
     search = Search(db(APPEND), parse_query("append X Y Z."), strategy="prioritized")
     next(iter(search))
@@ -89,7 +89,7 @@ def test_stuck_is_not_no(query):
 
 
 def test_loop_beside_a_failure_still_finishes():
-    answers, _ = run("loop X :- loop X\nfail a", "loop X, fail b.")
+    answers, _ = run("loop X if loop X\nfail a", "loop X, fail b.")
     assert answers == []
 
 
@@ -118,7 +118,7 @@ def test_same_answers_as_fair(path, query):
     assert _finished(database, query, "prioritized", 200_000) == expected
 
 
-LESS = "less z (s Y)\nless (s X) (s Y) :- less X Y\n"
+LESS = "less z (s Y)\nless (s X) (s Y) if less X Y\n"
 
 # The analysis followed one order through each body; the engine may use another.
 EARLIER_GOAL_MORE_GROUND = (
@@ -126,7 +126,7 @@ EARLIER_GOAL_MORE_GROUND = (
     + """\
 pick (s z, W)
 p z
-p X :- pick (Y,Z), p Y, less Y X
+p X if pick (Y,Z), p Y, less Y X
 r a
 """
 )
@@ -134,8 +134,8 @@ PROVED_LATER = (
     LESS
     + """\
 d (s z)
-p X :- a X Y, less Y X
-a X Y :- d Y, p Y
+p X if a X Y, less Y X
+a X Y if d Y, p Y
 r a
 """
 )
@@ -169,7 +169,7 @@ def test_every_proved_call_finishes(program):
 
 def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
     """``R X`` becomes a call of ``p`` once ``q R`` has run, which loops."""
-    program = "q p\np X :- q R, R X, nothing Z"
+    program = "q p\np X if q R, R X, nothing Z"
     assert not db(program).call_set().terminates(("p", 1), (True,))
     assert run(program, "p a.", limit=1_000)[0] == []
 

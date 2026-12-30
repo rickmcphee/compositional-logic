@@ -13,6 +13,6 @@ def test_prelude():
 
 
 def test_passed_on_and_through_a_definition():
-    program = "call R X :- map R X Y\nother = call\nwrapped R :- call (neg R) a"
+    program = "call R X if map R X Y\nother == call\nwrapped R if call (neg R) a"
     positions = load_text(program, prelude=True).predicate_positions()
     assert positions["call"] == positions["other"] == positions["wrapped"] == {0}

@@ -68,7 +68,7 @@ def test_a_new_mapping_knows_nothing():
 
 def test_an_empty_bound_does_not_block_a_useful_one():
     """``x - s >= x - s`` says nothing; ``x - s >= 0`` must still get in."""
-    program = db("p (A:X) (A:S) :- r A, q X S")
+    program = db("p (A:X) (A:S) if r A, q X S")
     ((head, (first, second)),) = clauses_for(program, ("p", 2))
     mapping = Mapping.of([head, first.args, second.args])  # through A: exactly x - s
     mapping.relate(mapping.nodes(2), [Relation(0, 1, "=")])

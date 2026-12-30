@@ -2,66 +2,66 @@
 % then paste any "?-" line.  "%=" lines show the answers.
 
 % Arithmetic: adding.
-?- add (2,3) N
+?- add (2,3) = N
 %= N = 5
 %= no
 
 % The same relation run backwards subtracts.
-?- add (M,3) 5
+?- add (M,3) = 5
 %= M = 2
 %= no
 
 % Every way of splitting 2 into a sum.
-?- add (M,N) 2
+?- M+N = 2
 %= M = 0, N = 2
 %= M = 1, N = 1
 %= M = 2, N = 0
 %= no
 
 % Which numbers times 3 make 6?  The search finds 2; asking for more goes on.
-?- mul (M,3) 6
+?- M*3 = 6
 %= M = 2
 
 % Append run backwards: every way to cut a list in two.
-?- append (X,Y) [1,2]
+?- append (X,Y) = [1,2]
 %= X = [], Y = [1,2]
 %= X = [1], Y = [2]
 %= X = [1,2], Y = []
 %= no
 
 % Reverse works in both directions and stops.
-?- reverse X [1,2,3]
+?- reverse X = [1,2,3]
 %= X = [3,2,1]
 %= no
 
 % map applies a relation to every element...
-?- map succ [1,2,3] Y
+?- map succ [1,2,3] = Y
 %= Y = [2,3,4]
 %= no
 
 % ...and undoes it just as easily.
-?- map succ X [2,3]
+?- map succ X = [2,3]
 %= X = [1,2]
 %= no
 
 % ~ turns a relation round: predecessor is the converse of successor.
-?- ~succ 5 N
+?- ~succ 5 = N
 %= N = 4
 %= no
 
-% . chains relations, the right one first; uncurry lets a two-input
-% operation join in.
-?- (add . fork) 4 N
+% . chains relations, the right one first: fork makes the pair (4,4), which
+% add takes as its two inputs.
+?- (add . fork) 4 = N
 %= N = 8
 %= no
 
 % Folding a list with addition.
-?- foldr add 0 [1,2,3] N
+?- foldr add 0 [1,2,3] = N
 %= N = 6
 %= no
 
 % filter keeps the elements that satisfy a property.
-?- filter (leq 2) [1,2,3] Y
+?- filter (leq 2) [1,2,3] = Y
 %= Y = [2,3]
 %= no
 
@@ -70,28 +70,28 @@
 %= yes
 
 % A relation on data takes its inputs as one pair: subtract 2 from 5.
-?- minus (5,2) K
+?- 5-2 = K
 %= K = 3
 %= no
 
 % select takes one element out of a list, each in turn.
-?- select (A,[1,2]) R
+?- select (A,[1,2]) = R
 %= A = 1, R = [2]
 %= A = 2, R = [1]
 %= no
 
 % The first two elements, and what is left after the first one.
-?- (fork . take) (2,[1,2,3]) (Front,Same), drop (1,Front) Rest
+?- (fork . take) (2,[1,2,3]) = (Front,Same), drop (1,Front) = Rest
 %= Front = [1,2], Same = [1,2], Rest = [2]
 %= no
 
 % zipWith combines two lists with a relation on pairs.
-?- zipWith add ([1,2],[3,4]) Z
+?- zipWith add ([1,2],[3,4]) = Z
 %= Z = [4,6]
 %= no
 
 % Every suffix of a list.
-?- suffix S [1,2]
+?- suffix S = [1,2]
 %= S = [1,2]
 %= S = [2]
 %= S = []
@@ -101,7 +101,7 @@
 % select is proved to end from the parts of its pair, so it goes first and the
 % search is short.  fair needs more than twice this limit.
 %! --strategy prioritized --limit 200
-?- permute X [1,2,3]
+?- permute X = [1,2,3]
 %= X = [1,2,3]
 %= X = [1,3,2]
 %= X = [2,1,3]
@@ -109,3 +109,68 @@
 %= X = [3,1,2]
 %= X = [3,2,1]
 %= no
+
+% Whole-number division rounds down: 7 holds 2 three times.
+?- 7/2 = Q
+%= Q = 3
+%= no
+
+% An exact division.
+?- 6/3 = Q
+%= Q = 2
+%= no
+
+% Nothing divided is nothing.
+?- 0/3 = Q
+%= Q = 0
+%= no
+
+% There is no dividing by zero.
+?- 1/0 = Q
+%= no
+
+% There is no natural number below zero.
+?- X = 2-3
+%= no
+
+% Backwards: which numbers halve to 1?
+?- M/2 = 1
+%= M = 2
+%= M = 3
+%= no
+
+% The same under Prolog's left-to-right strategy.
+%! --strategy prolog
+?- M/2 = 1
+%= M = 2
+%= M = 3
+%= no
+
+% A dividend smaller than the divisor gives nothing.
+?- 1/2 = Q
+%= Q = 0
+%= no
+
+% The work grows with the dividend alone, so this finishes well within the limit.
+%! --limit 200
+?- 40/40 = Q
+%= Q = 1
+%= no
+
+% Backwards on the divisor: 7 holds only 2 three times.
+?- 7/N = 3
+%= N = 2
+%= no
+
+% Forwards under Prolog's strategy.
+%! --strategy prolog
+?- 17/5 = Q
+%= Q = 3
+%= no
+
+% Forwards under the prioritized strategy.
+%! --strategy prioritized
+?- 20/3 = Q
+%= Q = 6
+%= no
+

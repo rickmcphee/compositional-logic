@@ -13,19 +13,19 @@ from logic.parser import parse_query
 # splitting tuples makes each step of this far dearer
 HEAVY_TUPLES = """\
 g (z,A,B) A
-g (s N,A,B) C :- add (A,B) D, add (D,A) E, min (D,E) F, max (F,B) G, g (N,F,G) C
+g (s N,A,B) C if add (A,B) D, add (D,A) E, min (D,E) F, max (F,B) G, g (N,F,G) C
 """
 # one goal leads to about a hundred instances, each analysed on its own
 MANY_INSTANCES = """\
-h R (A,B,C,D,E,F) :- g R (B,C,D,E,F,A), h R (F,E,D,C,B,A)
-h R (A,B,C,D,E,F) :- R A B
-g R X :- h (conv R) X
+h R (A,B,C,D,E,F) if g R (B,C,D,E,F,A), h R (F,E,D,C,B,A)
+h R (A,B,C,D,E,F) if R A B
+g R X if h (conv R) X
 """
 # the number of instances grows without end
 GROWING = """\
-p R X :- p (conv R) X
-p R X :- p (star R) X
-p R X :- R X
+p R X if p (conv R) X
+p R X if p (star R) X
+p R X if R X
 """
 
 
@@ -64,11 +64,11 @@ def test_show_calls_after_too_many_instances(tmp_path):
 # the tuple is rotated, so only the whole argument can be seen to get smaller
 ROTATING = """\
 t (z,A,B,C,D) z
-t (s M,A,B,C,D) K :- t (M,B,C,D,A) K
+t (s M,A,B,C,D) K if t (M,B,C,D,A) K
 """
 ROTATING_WIDE = """\
 t (z,A,B,C,D,E,F) z
-t (s M,A,B,C,D,E,F) K :- t (M,B,C,D,E,F,A) L, id L K
+t (s M,A,B,C,D,E,F) K if t (M,B,C,D,E,F,A) L, id L K
 """
 
 
@@ -86,7 +86,7 @@ def test_seeing_parts_loses_no_proof(program, goal):
 def test_a_group_too_costly_to_analyse_is_tried_only_once(monkeypatch):
     """Else every goal that leads to it pays for it again."""
     monkeypatch.setattr(callset, "BUDGET", 1)
-    calls = load_text("q X :- add (X,X) Y", prelude=True).call_set()
+    calls = load_text("q X if add (X,X) Y", prelude=True).call_set()
     assert not calls.terminates(("add", 2), (True, True))
     spent = calls.allowance.units
     assert not calls.terminates(("add", 2), (True, True))

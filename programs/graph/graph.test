@@ -8,14 +8,14 @@
 
 % Because of the cycle there are endlessly many routes, so answers repeat.
 %! --search breadth
-?- reaches a Y
+?- reaches a = Y
 %= Y = b
 %= Y = c
 %= Y = a
 %= Y = d
 
 % Left recursion still finds the first answers.
-?- path a Y
+?- path a = Y
 %= Y = b
 
 % But a false query never finishes.  Tabling will fix this.

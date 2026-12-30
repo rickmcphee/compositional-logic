@@ -31,9 +31,9 @@ def test_proved(program, goal):
         ("", "map R [1] Y."),
         ("", "map succ X Y."),
         ("kin a b", "star kin a X."),
-        ("p R X :- p (R . R) X\np R X :- R X", "p succ a."),
-        ("q succ\np X :- q R, R X, nothing Z", "p a."),
-        ("p R X :- p (conv R) X\np R X :- p (star R) X\np R X :- R X", "p succ a."),
+        ("p R X if p (R . R) X\np R X if R X", "p succ a."),
+        ("q succ\np X if q R, R X, nothing Z", "p a."),
+        ("p R X if p (conv R) X\np R X if p (star R) X\np R X if R X", "p succ a."),
     ],
 )
 def test_not_proved(program, goal):
@@ -41,13 +41,13 @@ def test_not_proved(program, goal):
 
 
 def test_too_many_instances_is_remembered():
-    database = load_text("p R X :- p (conv R) X\np R X :- p (star R) X\np R X :- R X", prelude=True)
+    database = load_text("p R X if p (conv R) X\np R X if p (star R) X\np R X if R X", prelude=True)
     calls, goal = database.call_set(), parse_query("p succ a.")[0]
     assert not calls.is_callable(goal) and not calls.is_callable(goal)
     assert len(calls.too_many) == 1
 
 
 def test_each_predicate_argument_is_proved_on_its_own():
-    program = "spin A B :- spin A B"
+    program = "spin A B if spin A B"
     assert callable_(program, "map succ [1] Y.")
     assert not callable_(program, "map spin [1] Y.")
