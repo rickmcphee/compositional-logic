@@ -2,8 +2,8 @@
 
 from itertools import product
 
-from ..terms import variables
 from .budget import Budget
+from .tuples import leaves
 
 MAX_CLAUSE_VARIABLES = 16
 
@@ -31,12 +31,13 @@ def success_patterns(clauses, known, budget=None):
 def _clause_patterns(head, body, known, budget):
     """Try every way of making each of the clause's variables ground or not."""
     terms = [*head, *(term for goal in body for term in goal.args)]
-    bit = {var: 1 << i for i, var in enumerate(variables(terms))}
+    found_in = [leaf for term in terms for leaf in leaves(term)]
+    bit = {var: 1 << i for i, var in enumerate(dict.fromkeys(found_in))}
     if len(bit) > MAX_CLAUSE_VARIABLES:
         return set(product((True, False), repeat=len(head)))
 
     def masks(args):
-        return [sum(bit[var] for var in variables([term])) for term in args]
+        return [sum(bit[var] for var in leaves(term)) for term in args]
 
     head_masks = masks(head)
     goals = [

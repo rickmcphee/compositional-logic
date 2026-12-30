@@ -4,6 +4,7 @@ import pytest
 from analysis_support import APPEND, PERM, REVERSE, SUBLIST, db, load_text
 from test_higher_order import PROVED
 from test_programs import cases
+from test_tuples import PROVED as TUPLES
 
 from logic.engine import LimitExceeded, Search
 from logic.loader import load
@@ -149,7 +150,7 @@ def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
     assert run(program, "p a.", limit=1_000)[0] == []
 
 
-@pytest.mark.parametrize("program, goal", PROVED)
+@pytest.mark.parametrize("program, goal", PROVED + TUPLES)
 def test_proved_higher_order_calls_finish(program, goal):
     database = load_text(program, prelude=True)
     search = Search(database, parse_query(goal), strategy="prioritised", limit=20_000)

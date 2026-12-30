@@ -4,7 +4,6 @@ import pytest
 from analysis_support import APPEND, REVERSE, F, T, db
 
 from logic.analysis import CallSet, callset
-from logic.loader import load
 from logic.parser import parse_query
 
 
@@ -98,8 +97,17 @@ def test_a_costly_analysis_gives_up_rather_than_stalls(program, key):
     assert time.monotonic() - start < 15
 
 
+# the prelude's permute, with its pair hidden from the analysis as ``c``
+HIDDEN_PAIR = """\
+permute nil nil
+permute (A:X) Y :- permute X Z, select (c A Y) Z
+select (c A (A:X)) X
+select (c A (B:X)) (B:Y) :- select (c A X) Y
+"""
+
+
 def test_a_doomed_pattern_does_not_take_a_good_one_with_it():
-    calls = CallSet(load([]))
+    calls = CallSet(db(HIDDEN_PAIR))
     assert calls.terminates(("permute", 2), (T, T))
     assert not calls.terminates(("permute", 2), (T, F))
 

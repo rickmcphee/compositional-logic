@@ -52,7 +52,7 @@ class _Pair:
 
     @property
     def split(self):
-        return self.query.key[1]
+        return len(self.query.pattern)  # counting the parts of tuples
 
     @property
     def target(self):

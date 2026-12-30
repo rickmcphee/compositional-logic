@@ -7,8 +7,8 @@ known to be ground.
 
 from dataclasses import dataclass
 
-from ..terms import variables
 from .norm import Norm, term_size
+from .tuples import leaves
 
 _ZERO = Norm(0, frozenset())
 _ONE = Norm(1, frozenset())
@@ -41,7 +41,7 @@ class Mapping:
         for literal in literals:
             mapping._spans.append(range(start, start + len(literal)))
             start += len(literal)
-        mapping.variables = [frozenset(variables([term])) for term in terms]
+        mapping.variables = [frozenset(leaves(term)) for term in terms]
         sizes = [term_size(term) for term in terms]
         for u in range(len(terms)):
             for v in range(u + 1, len(terms)):

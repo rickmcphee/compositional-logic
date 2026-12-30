@@ -11,6 +11,7 @@ connected component of the dependency graph at a time.
 from dataclasses import dataclass
 
 from ..terms import Const, Var, app, spine, substitute, unify
+from .tuples import clause_expander, expand, layout_of
 
 MAX_ARITY = 8  # also stops a definition growing its own arity without end
 MAX_SHAPE = 32  # predicates inside the arguments of one goal
@@ -102,11 +103,35 @@ def _rebuild(shape):
 
 
 def clauses_for(database, key):
-    """``(head arguments, body literals)`` for each clause that can prove ``key``."""
+    """``(head arguments, body literals)`` for each clause that can prove ``key``.
+
+    Arguments that are tuples everywhere have their parts after them.
+    """
+    found = []
+    for head, body in _clauses(database, key):
+        head, body, parts = clause_expander(head, body)
+        goals = [literal(goal, database.predicate_positions()) for goal in body]
+        for i, goal in enumerate(goals):
+            if goal.key is not None and goal.key[1] <= MAX_ARITY:
+                args = expand(database.layout(goal.key), goal.args, parts)
+                goals[i] = Literal(goal.key, args, goal.negated)
+        found.append((expand(database.layout(key), head, parts), tuple(goals)))
+    return found
+
+
+def layout(database, key):
+    """Which data arguments of ``key`` have parts: those every head splits."""
+    heads = [head for head, _ in _clauses(database, key)]
+    if not heads or key[1] > MAX_ARITY:
+        return (None,) * key[1]
+    return layout_of(list(zip(*heads, strict=True)), MAX_ARITY)
+
+
+def _clauses(database, key):
+    """``(head data arguments, body goals)``, as the clauses are written."""
     name, shape = key[0], key[2] if len(key) > 2 else None
     arity = key[1] if shape is None else len(shape)
     given = None if shape is None else _rebuild(shape)
-    positions = database.predicate_positions()
     found = []
     for clause, _ in database.predicates.get(name, ()):
         head = tuple(spine(clause.head)[1])
@@ -123,7 +148,7 @@ def clauses_for(database, key):
             head, body = _specialise(head, body, shape, given)
             if head is None:
                 continue
-        found.append((head, tuple(literal(goal, positions) for goal in body)))
+        found.append((head, body))
     return found
 
 
@@ -144,12 +169,9 @@ def _specialise(head, body, shape, given):
 
 
 def _dependencies(database, key):
-    return [
-        goal.key
-        for _, body in clauses_for(database, key)
-        for goal in body
-        if goal.key is not None and goal.key[1] <= MAX_ARITY
-    ]
+    positions = database.predicate_positions()
+    keys = (literal(goal, positions).key for _, body in _clauses(database, key) for goal in body)
+    return [key for key in keys if key is not None and key[1] <= MAX_ARITY]
 
 
 def components(database, root):
