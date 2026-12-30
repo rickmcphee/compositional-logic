@@ -3,9 +3,9 @@
 Status: awaiting approval
 
 Builds on the [operators syntax](https://github.com/rickmcphee/compositional-logic/pull/7)
-(pull request 7) and the
+(pull request 7, now merged) and the
 [combinator research](../../research/2026-12-30-relational-combinators.md).
-Work starts once pull request 7 has merged.
+Nothing is built until this design is approved.
 
 ## Intent
 

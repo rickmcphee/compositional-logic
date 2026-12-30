@@ -34,8 +34,8 @@ order flips. Ruby and the thesis also use `R ; S` or `R $comp S` (R first).
 | identity | `id` | `A R A` | `id` |
 | composition | `R · S` | some middle value | `R . S`, `comp` |
 | converse | `R°` | pairs swapped | `~R`, `conv` |
-| meet | `R ∩ S` | both | `R & S`, `cap` |
-| join | `R ∪ S` | either | `R \| S`, `cup` |
+| meet | `R ∩ S` | both | `R && S`, `cap` |
+| join | `R ∪ S` | either | `R \|\| S`, `cup` |
 | closure | `R*`, `R+` | repeated composition | `star`, `closure` |
 | complement | `¬R` | not related (both ends known) | `neg` |
 
@@ -47,7 +47,7 @@ Sources: Mu and Bird §2.1; Mu and Oliveira §3; Oliveira ch. 5; thesis §1.2.
 |---|---|---|---|
 | projections | `fst`, `snd` / `π1`, `π2` | parts of a pair | `outl`, `outr` |
 | pairing | `⟨R,S⟩` | one input, both results | `split` |
-| product | `R × S`, `[R,S]` in Ruby | side by side | `R \|\| S`, `fst`, `snd` |
+| product | `R × S`, `[R,S]` in Ruby | side by side | `R \| S`, `fst`, `snd` |
 | wiring | `swap`, `lsh`, `rsh`, `fork` | rearrange | same names |
 | injections | `inl`, `inr` | tag a value | - (data only) |
 | case | `[R,S]` | branch on the tag | - (`join` in `cata.clp`) |
@@ -62,7 +62,7 @@ the case combinator written `[R,S]` by Bird's school.
 
 The thesis (§1.2) notes, after Bird and de Moor, that `id`, `outl` and `outr`
 are the only essential wiring once meet is available:
-`split R S = (~outl . R) & (~outr . S)`.
+`split R S == (~outl . R) && (~outr . S)`.
 
 ### Recursion
 
@@ -111,29 +111,31 @@ Butterflies*.
 
 ## Proposed definitions
 
-In the language's syntax, inputs first. These are the ones probed.
+In the language's syntax, inputs first. These are the forms probed. The
+[design for splitting the prelude](../superpowers/specs/2026-12-30-builtin-prelude-split-design.md)
+gives shorter ones for some.
 
 ```
 % tests, domain, range
-test P X X :- P X
-dom R X X :- R X Y
-ran R = dom (~R)
+test P X = X if P X
+dom R X = X if R X = Y
+ran R == dom (~R)
 
 % coproducts
-either R S (inl A) B :- R A B
-either R S (inr A) B :- S A B
+either R S (inl A) = B if R A = B
+either R S (inr A) = B if S A = B
 
 % left division: R C A implies S C B, for every C
-under R S A B :- not (counter R S A B)
-counter R S A B :- R C A, not (S C B)
+under R S A = B if not (counter R S A B)
+counter R S A B if R C = A, not (S C B)
 
 % others
-power z R = id
-power (s N) R = power N R . R
-triangle R [] []
-triangle R (A:X) (A:Y) :- map R X Z, triangle R Z Y
-conjugate R S = ~S . R . S
-segment = prefix . suffix
+power 0 R == id
+power (N+1) R == power N R . R
+triangle R [] = []
+triangle R (A:X) = A:Y if map R X = Z, triangle R Z = Y
+conjugate R S == ~S . R . S
+segment == prefix . suffix
 ```
 
 `under member member [1,2] [2,1,3]` is the subset test: `∈ \ ∈` is inclusion,
@@ -147,8 +149,8 @@ The algebra is symmetric; execution is not.
   one side with nothing known (thesis §2; McPhee and de Moor 1996).
 - **Complement and division are filters.** They use negation, so their ends
   must be ground. They check candidates and never produce them: write
-  `generate & under R S`. `under member member X [1,2]` is stuck, correctly.
-- **Meet is generate and test.** `R & S` is only as good as whichever side
+  `generate && under R S`. `under member member X [1,2]` is stuck, correctly.
+- **Meet is generate and test.** `R && S` is only as good as whichever side
   prunes. Likewise `minimum` enumerates every result of S, twice.
 - **Fusion and greedy theorems are the way out.** If R is transitive and S is
   monotonic in R's converse, then `⦇S ↾ R⦈ ⊆ ⦇S⦈ ↾ R` (Mu and Oliveira,
@@ -191,15 +193,14 @@ the thesis's case for tabling (`programs/graph`).
    they make specifications read like the papers. `under` brings a helper,
    `counter`, with it.
 2. Add `either` with `inl`/`inr`, and move `join` in `cata.clp` onto it. Do not
-   call it `join`: that is the lattice join, which is `|`.
+   call it `join`: that is the lattice join, which is `||`.
 3. Leave `power`, `triangle`, `conjugate` and `segment` to programs.
 4. Do not attempt `Λ` or `thin` without first deciding whether the language
    should collect answers.
 
 Each prelude addition reserves a name, since programs may not add clauses to
 prelude predicates. None of `test`, `dom`, `ran`, `under`, `counter` or `either` is defined in
-`programs/`
-today.
+`programs/` today.
 
 ## Sources
 
