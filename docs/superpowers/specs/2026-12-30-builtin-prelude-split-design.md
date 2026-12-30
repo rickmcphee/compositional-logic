@@ -1,11 +1,11 @@
 # Splitting the prelude into builtin and prelude: design
 
-Status: awaiting approval
+Status: approved
 
 Builds on the [operators syntax](https://github.com/rickmcphee/compositional-logic/pull/7)
 (pull request 7, now merged) and the
 [combinator research](../../research/2026-12-30-relational-combinators.md).
-Nothing is built until this design is approved.
+Pull request 7 has merged, so work can start.
 
 ## Intent
 
