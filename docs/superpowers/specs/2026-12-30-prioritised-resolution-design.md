@@ -1,6 +1,6 @@
 # Prioritised fair resolution and termination analysis: design
 
-Status: awaiting approval
+Status: approved
 
 This is stage 3 of the [core design](2026-12-29-compositional-logic-design.md).
 It is built before stage 2 (tabling), which it does not depend on.
