@@ -7,7 +7,7 @@ a query-mapping pair: how the sizes of the new call relate to those of the
 query.  The test passes if every pair that calls its own query again, directly
 or composed with others, has an argument that gets smaller.
 
-At run time more may be ground than the analysis knows, so prioritised
+At run time more may be ground than the analysis knows, so prioritized
 resolution may take an earlier goal of the component first.  Each goal it could
 take that way is checked at that point too.
 """

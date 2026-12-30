@@ -1,4 +1,4 @@
-% Tree queries.  Start with:  logic programs/trees/trees.log
+% Tree queries.  Start with:  logic programs/trees/trees.clp
 
 % Read off the tips.
 ?- frontier (bin (tip 1) (bin (tip 2) (tip 3))) L

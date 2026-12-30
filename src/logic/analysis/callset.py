@@ -123,7 +123,7 @@ class CallSet:
         return self._ask(self.parts, key, lifted)
 
     def is_callable(self, goal):
-        """May prioritised resolution prefer ``goal``?"""
+        """May prioritized resolution prefer ``goal``?"""
         found = literal(goal, self.database.predicate_positions())
         if found.key is None or (found.negated and not goal.ground):
             return False

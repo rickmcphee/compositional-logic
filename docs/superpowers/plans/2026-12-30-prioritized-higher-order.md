@@ -1,4 +1,4 @@
-# Prioritised Resolution (Higher-Order and Tuples) Implementation Plan
+# Prioritized Resolution (Higher-Order and Tuples) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12+, pytest. No new dependencies.
 
-**Spec:** ../specs/2026-12-30-prioritised-resolution-design.md
+**Spec:** ../specs/2026-12-30-prioritized-resolution-design.md
 
 ## Global Constraints
 
@@ -173,7 +173,7 @@ def test_growing_instances_are_cut_off():
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-QSORT = (PROGRAMS / "sorting" / "sorting.log").read_text()
+QSORT = (PROGRAMS / "sorting" / "sorting.clp").read_text()
 
 
 @pytest.mark.parametrize(
@@ -211,7 +211,7 @@ def test_each_predicate_argument_is_proved_on_its_own():
     assert not callable_(program, "map spin [1] Y.")
 ```
 
-In `tests/test_prioritised.py`, extend `test_every_proved_call_finishes` to run each goal of `test_proved` with `limit=20_000`, and check `map R [1] Y` has the same answers and `stuck` under both strategies.
+In `tests/test_prioritized.py`, extend `test_every_proved_call_finishes` to run each goal of `test_proved` with `limit=20_000`, and check `map R [1] Y` has the same answers and `stuck` under both strategies.
 
 - [ ] **Step 2:** `python -m pytest tests/test_higher_order.py --no-cov` fails on the `test_proved` cases.
 - [ ] **Step 3:** Implement.
@@ -287,12 +287,12 @@ Add each proved goal to `test_every_proved_call_finishes`.
 
 ```python
 def test_show_calls_names_instances_and_parts():
-    out = run_prelude("geq 1 N.\n.\nadd (2,N) K.\n.\n")  # --strategy prioritised --show-calls
+    out = run_prelude("geq 1 N.\n.\nadd (2,N) K.\n.\n")  # --strategy prioritized --show-calls
     assert "conv leq/2: proved when argument 1 is known, or argument 2" in out
     assert "add/2: proved when argument 1.1 is known, or argument 2" in out
 ```
 
 - [ ] **Step 2:** `python -m pytest tests/test_cli.py --no-cov` fails.
-- [ ] **Step 3:** Implement. Add to `programs/prelude/prelude.test` one described query with `%! --strategy prioritised` that `fair` does not finish within its limit, with answers worked out by hand. Update the README limits (combinators and tuples are now analysed; unbound predicates, predicates held in data and growing instances are not).
+- [ ] **Step 3:** Implement. Add to `programs/prelude/prelude.test` one described query with `%! --strategy prioritized` that `fair` does not finish within its limit, with answers worked out by hand. Update the README limits (combinators and tuples are now analysed; unbound predicates, predicates held in data and growing instances are not).
 - [ ] **Step 4:** All four checks pass. Time `--show-calls` on each program in `programs/`; report any query whose analysis takes over 5 seconds.
 - [ ] **Step 5:** Commit: `Report instances and tuple parts`.

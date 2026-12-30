@@ -1,14 +1,14 @@
-# Prioritised Resolution (First-Order) Implementation Plan
+# Prioritized Resolution (First-Order) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `--strategy prioritised` for first-order programs, backed by the thesis chapter 5 termination analysis.
+**Goal:** `--strategy prioritized` for first-order programs, backed by the thesis chapter 5 termination analysis.
 
 **Architecture:** A new package `logic.analysis` answers one question, "does predicate `(name, arity)` terminate for this pattern of ground arguments?", analysing one strongly connected component at a time and caching the result. The engine selects the leftmost goal that does, and otherwise takes a fair step.
 
 **Tech Stack:** Python 3.12+, pytest. No new dependencies.
 
-**Spec:** ../specs/2026-12-30-prioritised-resolution-design.md. The thesis sources it names are in the public repository `rickmcphee/compositional-logic-programming` (`src/chap5.tex`, `src/appC.tex`, `programs/chap5/*.ml`); clone it read-only.
+**Spec:** ../specs/2026-12-30-prioritized-resolution-design.md. The thesis sources it names are in the public repository `rickmcphee/compositional-logic-programming` (`src/chap5.tex`, `src/appC.tex`, `programs/chap5/*.ml`); clone it read-only.
 
 ## Global Constraints
 
@@ -395,15 +395,15 @@ def test_many_branches_give_up():
 
 ---
 
-### Task 6: Prioritised resolution
+### Task 6: Prioritized resolution
 
 **Files:**
 - Modify: `src/logic/engine.py`, `src/logic/cli.py` (the `--strategy` choices)
-- Test: `tests/test_prioritised.py`, `tests/test_cli.py`
+- Test: `tests/test_prioritized.py`, `tests/test_cli.py`
 
 **Interfaces:**
 - Consumes: `CallSet`.
-- Produces: `Search(..., strategy="prioritised")`; `Search.fair_steps: int`, the resolutions made under rule 2; `Database.call_set() -> CallSet`, created once per database.
+- Produces: `Search(..., strategy="prioritized")`; `Search.fair_steps: int`, the resolutions made under rule 2; `Database.call_set() -> CallSet`, created once per database.
 
 **Decisions:**
 - Rule 1: the leftmost goal with `is_callable`; its body goes in front. Rule 2: the existing `_select`; the body goes behind, and each resolution adds to `fair_steps`. A node remembers which rule chose its goal, so later clauses follow the same one.
@@ -412,7 +412,7 @@ def test_many_branches_give_up():
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-def run(program, query, strategy="prioritised", limit=200_000):
+def run(program, query, strategy="prioritized", limit=200_000):
     search = Search(db(program), parse_query(query), strategy=strategy, limit=limit)
     return list(search), search
 
@@ -460,14 +460,14 @@ def test_loop_beside_a_failure_still_finishes():
     assert answers == []
 ```
 
-In `tests/test_cli.py`, following its existing pattern: `--strategy prioritised` with an `append` program and query prints the first answer.
+In `tests/test_cli.py`, following its existing pattern: `--strategy prioritized` with an `append` program and query prints the first answer.
 
-Also in `tests/test_prioritised.py`, agreement with `fair`: for every query of every `programs/*/*.test` without a `%!` line (reuse `test_programs.cases`), collect all answers under `fair` with `limit=20_000`; skip if it gives up; then `prioritised` with `limit=200_000` must finish with the same sorted answers (variables renamed in order of appearance) and the same `stuck`.
+Also in `tests/test_prioritized.py`, agreement with `fair`: for every query of every `programs/*/*.test` without a `%!` line (reuse `test_programs.cases`), collect all answers under `fair` with `limit=20_000`; skip if it gives up; then `prioritized` with `limit=200_000` must finish with the same sorted answers (variables renamed in order of appearance) and the same `stuck`.
 
-- [ ] **Step 2:** `python -m pytest tests/test_prioritised.py tests/test_cli.py --no-cov` fails with `unknown strategy or order: prioritised`.
+- [ ] **Step 2:** `python -m pytest tests/test_prioritized.py tests/test_cli.py --no-cov` fails with `unknown strategy or order: prioritized`.
 - [ ] **Step 3:** Implement the changes. Also run `python -m pytest` so `tests/test_thesis.py` shows the other strategies unchanged.
 - [ ] **Step 4:** The command passes. **If a thesis count differs, stop and report both numbers and the reason; do not edit the expected value.** A disagreement in the agreement test is a safety bug: fix the analysis.
-- [ ] **Step 5:** Commit: `Add prioritised fair resolution`.
+- [ ] **Step 5:** Commit: `Add prioritized fair resolution`.
 
 ---
 
@@ -476,8 +476,8 @@ Also in `tests/test_prioritised.py`, agreement with `fair`: for every query of e
 **Files:**
 - Modify: `README.md`, `CLAUDE.md`, one `programs/*/*.test`
 
-- [ ] **Step 1:** Add to `programs/sorting/sorting.test` (or the program where it fits) one described query run with `%! --strategy prioritised` that `fair` cannot finish within its limit. Verify the expected answers by hand.
-- [ ] **Step 2:** README: add `prioritised` to the `--strategy` row, a short paragraph on what it does and that it proves only first-order predicates so far, and update the Status table (stage 3 first order done; tabling not started).
+- [ ] **Step 1:** Add to `programs/sorting/sorting.test` (or the program where it fits) one described query run with `%! --strategy prioritized` that `fair` cannot finish within its limit. Verify the expected answers by hand.
+- [ ] **Step 2:** README: add `prioritized` to the `--strategy` row, a short paragraph on what it does and that it proves only first-order predicates so far, and update the Status table (stage 3 first order done; tabling not started).
 - [ ] **Step 3:** CLAUDE.md: add `src/logic/analysis/` to Layout, and the invariant "A predicate is callable only if the analysis proves it terminates; when in doubt it is not."
 - [ ] **Step 4:** `ruff check . && ruff format --check . && mypy && python -m pytest` all pass.
-- [ ] **Step 5:** Commit: `Document prioritised resolution`.
+- [ ] **Step 5:** Commit: `Document prioritized resolution`.

@@ -1,4 +1,4 @@
-"""Termination analysis for prioritised fair resolution (thesis, chapter 5)."""
+"""Termination analysis for prioritized fair resolution (thesis, chapter 5)."""
 
 from .callset import CallSet
 

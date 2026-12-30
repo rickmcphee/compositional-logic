@@ -1,4 +1,4 @@
-% Circuit queries.  Start with:  logic programs/ruby/ruby.log
+% Circuit queries.  Start with:  logic programs/ruby/ruby.clp
 
 % A two-sorter puts a pair of numbers in order.
 ?- cmp (2,1) B

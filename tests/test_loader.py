@@ -4,7 +4,7 @@ import pytest
 
 from logic import cli
 from logic.engine import Search
-from logic.loader import LoadError, load
+from logic.loader import PRELUDE, LoadError, load
 from logic.parser import parse_query
 from logic.printer import show
 
@@ -18,7 +18,7 @@ def test_prelude_can_be_skipped():
 
 
 def test_redefining_the_prelude_is_an_error(tmp_path):
-    path = tmp_path / "mine.log"
+    path = tmp_path / "mine.clp"
     path.write_text("append a b c :- .\n")
     with pytest.raises(LoadError, match="append"):
         load([path])
@@ -33,7 +33,15 @@ def test_command_line_option(options, expected):
 
 
 def test_union_works_at_any_arity(tmp_path):
-    path = tmp_path / "three.log"
+    path = tmp_path / "three.clp"
     path.write_text("one a b c :- .\ntwo a b d :- .\n")
     search = Search(load([path]), parse_query("(one | two) a b X"))
     assert [show(answer["X"]) for answer in search] == ["c", "d"]
+
+
+def test_programs_and_the_prelude_are_clp_files():
+    programs = PRELUDE.parents[2] / "programs"
+    assert PRELUDE.name == "prelude.clp" and PRELUDE.is_file()
+    with_queries = [path for path in programs.glob("*/*.test") if path.stem != "prelude"]
+    assert with_queries and all(path.with_suffix(".clp").is_file() for path in with_queries)
+    assert not list(programs.glob("*/*.log"))
