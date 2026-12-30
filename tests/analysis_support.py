@@ -1,5 +1,6 @@
 """Programs and helpers shared by the termination analysis tests."""
 
+from logic.analysis.program import clauses_for, components
 from logic.engine import Database
 from logic.parser import parse_program
 
@@ -33,3 +34,11 @@ perm (A:X) Y :- perm X W, append U V W, append U (A:V) Y
 
 def db(text):
     return Database(parse_program(text))
+
+
+def analyse(function, text, key):
+    """Run a per-component analysis over everything ``key`` depends on."""
+    database, known = db(text), {}
+    for component in components(database, key):
+        known |= function({k: clauses_for(database, k) for k in component}, known)
+    return known[key]
