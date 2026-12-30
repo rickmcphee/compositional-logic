@@ -18,6 +18,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from .analysis import CallSet
+from .analysis.program import literal
 from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
 NOT = Const("not")
@@ -88,7 +89,8 @@ def _select(goals):
 class Search:
     """Iterate to get answers: one ``{variable name: term}`` per proof."""
 
-    def __init__(self, database, goals, strategy="fair", order="depth", limit=None):
+    def __init__(self, database, goals, strategy="fair", order="depth", limit=None, trace=None):
+        """``trace(depth, goals, index, proved)`` is told of each goal chosen."""
         if strategy not in ("prolog", "fair", "prioritised") or order not in ("depth", "breadth"):
             raise ValueError(f"unknown strategy or order: {strategy}, {order}")
         self.database = database
@@ -96,6 +98,8 @@ class Search:
         self.strategy = strategy
         self.order = order
         self.limit = limit
+        self.trace = trace
+        self.asked = set()  # predicates the call set was asked about
         self.resolutions = 0
         self.fair_steps = 0  # resolutions of goals not known to terminate
         self.stuck = False  # some branch had only goals that could not be run
@@ -105,6 +109,9 @@ class Search:
         if self.strategy == "prioritised":
             calls = self.database.call_set()
             for index, goal in enumerate(goals):
+                key = literal(goal).key
+                if key is not None:
+                    self.asked.add(key)  # first, in case the analysis is interrupted
                 if calls.is_callable(goal):
                     return index, True
         return _select(goals), False
@@ -140,6 +147,8 @@ class Search:
                 index, preferred = node.selected, node.preferred
             else:
                 index, preferred = self._choose(node.goals)
+                if self.trace is not None:
+                    self.trace(len(frames) - 1, node.goals, index, preferred)
             if index is None:
                 frame.stuck = True
                 self.stuck = self.stuck or len(frames) == 1

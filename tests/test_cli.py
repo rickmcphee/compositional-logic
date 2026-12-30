@@ -82,3 +82,90 @@ def test_prioritised_strategy(tmp_path):
     typed = io.StringIO("join X Y [a].\n.\n")
     assert cli.main([str(path), "--strategy", "prioritised"], typed, out) == 0
     assert "X = []" in out.getvalue()
+
+
+CALLS = """\
+join nil Y Y
+join (A:X) Y (A:Z) :- join X Y Z
+spin X :- spin X
+apply R X :- R X
+both X Y :- apply spin X, join X nil Y
+"""
+
+
+@pytest.fixture
+def analysed(tmp_path):
+    path = tmp_path / "c.log"
+    path.write_text(CALLS)
+
+    def run(typed, *options):
+        out = io.StringIO()
+        options = ["--no-prelude", "--strategy", "prioritised", *options]
+        status = cli.main([str(path), *options], io.StringIO(typed), out)
+        return status, out.getvalue()
+
+    return run
+
+
+def test_show_calls_lists_what_must_be_known(analysed):
+    _, out = analysed("join X Y [a].\n.\n", "--show-calls")
+    assert "join/3: proved when argument 1 is known, or argument 3" in out
+
+
+def test_show_calls_reports_never_and_what_was_depended_on(analysed):
+    _, out = analysed("both [a] Y.\n.\n", "--show-calls", "--limit", "50")
+    assert "spin/1: never proved" in out
+    assert "both/2: never proved" in out
+    assert "apply/2: never proved" in out
+    assert "join/3:" in out
+
+
+def test_show_calls_after_giving_up(analysed):
+    _, out = analysed("spin a.\n", "--show-calls", "--limit", "20")
+    assert out.index("gave up after 20 resolutions") < out.index("spin/1: never proved")
+
+
+def test_show_calls_after_an_interrupt(analysed, monkeypatch):
+    real = cli.Search.__iter__
+
+    def interrupted(search):
+        next(real(search))
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli.Search, "__iter__", interrupted)
+    _, out = analysed("join X Y [a].\n", "--show-calls")
+    assert out.index("interrupted") < out.index("join/3: proved")
+
+
+def test_show_calls_wording_for_always_and_together(tmp_path):
+    path = tmp_path / "w.log"
+    path.write_text("p a\nq X Y :- e X, e Y, loop X Y\nloop X Y :- loop Y X\ne z\n")
+    out = io.StringIO()
+    options = ["--no-prelude", "--strategy", "prioritised", "--show-calls"]
+    cli.main([str(path), *options], io.StringIO("p X.\n.\n"), out)
+    assert "p/1: always proved" in out.getvalue()
+
+
+def test_trace_shows_which_goal_is_taken_and_why(analysed):
+    _, out = analysed("spin a, join X nil [a].\n.\n", "--trace", "--limit", "20")
+    assert "goals: spin a, join X [] [a]\n" in out
+    assert "take: join X [] [a]  (proved to terminate)\n" in out
+    assert "take: spin a  (fair step)\n" in out
+
+
+def test_trace_indents_the_inside_of_a_negation(analysed):
+    _, out = analysed("not (join [a] nil []).\n", "--trace")
+    assert "\n  take: not (join [a] [] [])  (proved to terminate)\n" in out
+    assert "\n    take: join [a] [] []  (proved to terminate)\n" in out
+
+
+def test_trace_says_when_it_is_stuck(analysed):
+    _, out = analysed("R a.\n", "--trace")
+    assert "  goals: R a\n  stuck: no goal can be run\n" in out
+
+
+@pytest.mark.parametrize("flag", ["--show-calls", "--trace"])
+def test_tracing_needs_the_prioritised_strategy(session, capsys, flag):
+    with pytest.raises(SystemExit):
+        session("p a.\n", flag)
+    assert "--strategy prioritised" in capsys.readouterr().err

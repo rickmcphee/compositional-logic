@@ -32,6 +32,20 @@ class CallSet:
                     self._analyse(component)
         return pattern in self.proven[key]
 
+    def reached(self, keys):
+        """What has been found out about ``keys`` and all they depend on.
+
+        Gives each predicate the least ground patterns proved for it; a pattern
+        more ground than one of those is proved too.  Nothing is analysed here.
+        """
+        found = set()
+        for key in keys:
+            if key[1] > MAX_ARITY:
+                found.add(key)
+            for component in components(self.database, key):
+                found.update(other for other in component if other in self.proven)
+        return {key: _least(self.proven.get(key, ())) for key in sorted(found)}
+
     def is_callable(self, goal):
         """May prioritised resolution prefer ``goal``?"""
         found = literal(goal)
@@ -84,6 +98,14 @@ class CallSet:
                     if pattern in claimed and not terminates(key, pattern, facts):
                         claimed -= {less for less in claimed if _covers(less, pattern)}
                         changed = True
+
+
+def _least(patterns):
+    least = []
+    for pattern in sorted(patterns, key=lambda p: (sum(p), [not ground for ground in p])):
+        if not any(_covers(smaller, pattern) for smaller in least):
+            least.append(pattern)
+    return least
 
 
 def _every(key):

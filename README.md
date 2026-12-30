@@ -32,6 +32,8 @@ Enter shows the next answer and `.` stops.
 | `--strategy` | `fair` (default), `prolog`, `prioritised` |
 | `--search` | `depth` (default), `breadth` |
 | `--limit` | stop a query after this many resolutions |
+| `--trace` | with `prioritised`, print each goal chosen, and why |
+| `--show-calls` | with `prioritised`, print what is proved after each query |
 | `--no-prelude` | do not load the standard prelude |
 
 ## Language
@@ -205,6 +207,18 @@ that is not proved takes a fair step, so the answers are the same as under
 `not`, this may instead find that another goal fails, and answer `no`. The first query that reaches a
 predicate may pause while it is analysed. Some queries that never finish
 under `fair` then do, such as `qsort X [1,2,3]`.
+
+To see what the analysis did, run with `--show-calls` and `--trace`:
+
+```
+$ logic programs/sorting/sorting.log --strategy prioritised --show-calls
+# :- qsort X [1,2]
+```
+
+After the answers, each predicate the query reached is listed with the arguments
+that must be known (have no variables) for it to be proved, or `never proved`.
+`--trace` shows the pending goals at each choice, which one is taken, and
+whether it was proved or is a fair step. It can be long: add `--limit`.
 
 The analysis is cautious, and these limits show:
 
