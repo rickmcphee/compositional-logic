@@ -139,3 +139,10 @@ def test_every_proved_call_finishes(program):
                 args = [sample if ground else f"V{i}" for i, ground in enumerate(pattern)]
                 goal = " ".join([name, *args]) + "."
                 list(Search(database, parse_query(goal), strategy="prioritised", limit=20_000))
+
+
+def test_a_predicate_variable_bound_at_run_time_is_not_trusted():
+    """``R X`` becomes a call of ``p`` once ``q R`` has run, which loops."""
+    program = "q p\np X :- q R, R X, nothing Z"
+    assert not db(program).call_set().terminates(("p", 1), (True,))
+    assert run(program, "p a.", limit=1_000)[0] == []

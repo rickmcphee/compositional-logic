@@ -133,6 +133,10 @@ class _Test:
         """Start on every clause that might answer ``query``."""
         self.queries.add(query)
         for head, body in self.facts.clauses[query.key]:
+            # A variable predicate may be bound by then, and the engine prefer a
+            # goal that was never checked.  So its clause cannot be trusted.
+            if any(goal.key is None for goal in body):
+                raise _Failed
             if len(head) + sum(len(goal.args) for goal in body) > MAX_NODES:
                 raise _Failed
             mapping = Mapping.of([head, *(goal.args for goal in body)])
