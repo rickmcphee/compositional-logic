@@ -20,9 +20,10 @@ concat == foldr append []
 % A run of neighbouring elements.  Under prolog, asking for every segment of a
 % list finds them all and then does not finish.
 segment == suffix . prefix
-
-shorter == ~length . leq . length
-longer == ~shorter
+member == suffix . cons . ~outl                 % member A L
+prefix == append . ~outl                        % prefix P L: P starts L
+suffix == append . ~outr                        % suffix S L: S ends L
+ordered == test sorted                          % identity on sorted lists
 
 
 %%%% Combinators %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -32,6 +33,7 @@ fst R == R | id                                 % R on the left part
 snd R == id | R                                 % R on the right part
 curry R A B == R (A,B)
 uncurry R (A,B) == R A B
+R* == id || (R* . R)                            % star R: any number of times
 R+ == R* . R                                    % closure R: one or more times
 dom R == id && (~R . R)                         % identity where R is defined
 ran R == dom (~R)                               % identity on what R gives

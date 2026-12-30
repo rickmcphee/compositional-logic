@@ -76,3 +76,9 @@ def test_new_names_are_reserved(tmp_path, name):
     path.write_text(f"{name} a b\n", encoding="utf-8")
     with pytest.raises(LoadError, match="already defined"):
         load([path])
+
+
+def test_rewritten_with_combinators():
+    defined = {spine(c.head)[0].name for c in clauses(PRELUDE)}
+    assert {"member", "prefix", "suffix", "ordered", "star"} <= defined
+    assert not {"shorter", "longer"} & set(load().predicates)

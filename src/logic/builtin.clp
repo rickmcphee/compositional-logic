@@ -64,9 +64,6 @@ reverse X = Y if map top X = Y, revonto (X,[]) = Y
 revonto ([],Y) = Y                              % reverse X in front of Y
 revonto (A:X,Y) == revonto (X,A:Y)
 
-member A (A:X)
-member A (B:X) if member A X
-
 select (A,A:X) = X                              % take one A out of a list
 select (A,B:X) = B:Y if select (A,X) = Y
 
@@ -115,14 +112,9 @@ append (A:X,Y) = A:Z if append (X,Y) = Z
 % resolutions instead of 108, and the gap grows with the list.
 perm X = Y if map top X = Y, permute X = Y
 
-prefix P = L if append (P,S) = L
-suffix S = L if append (P,S) = L                % after some P
-
 sorted []
 sorted [A]
 sorted (A:B:X) if A <= B, sorted (B:X)
-
-ordered L = L if sorted L                       % identity on sorted lists
 
 
 %%%% Combinators %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -150,5 +142,3 @@ inr A = inr A                                   % A, tagged right
 % complement (A, B known); inside "not" a goal is written without =
 neg R A = B if not (R A B)
 
-R* == id                                        % star R: any number of times
-R* == R* . R

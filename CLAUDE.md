@@ -23,7 +23,8 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/sugar.py`: shorthand into plain terms and goals
 - `src/logic/engine.py`: resolution, goal selection, negation
 - `src/logic/analysis/`: termination analysis for `--strategy prioritized`
-- `src/logic/loader.py`, `prelude.clp`: the standard prelude and loading
+- `src/logic/loader.py`, `builtin.clp`, `prelude.clp`: the standard prelude and
+  loading
 - `src/logic/cli.py`: the `# :-` prompt
 - `programs/<name>/`: `<name>.clp` plus `<name>.test` (`prelude` has only the test)
 
@@ -65,6 +66,9 @@ Run all four checks before saying work is done. CI runs the same ones.
   is optional. Do not put two clauses on a line: `f == g. h a.` is a composition.
 - `prioritized` is the default strategy, and searches breadth first. Check a new prelude predicate under it,
   `fair` and `prolog`, and run it backwards.
+- A prelude predicate that is a single `==` definition goes in `prelude.clp`;
+  one with a fact, a rule or several clauses goes in `builtin.clp`, which uses
+  nothing from `prelude.clp`.
 - Programs may not add clauses to a prelude predicate (`sub`, `div` and `quot`
   are among them).
 
