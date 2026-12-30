@@ -1,4 +1,4 @@
-# Prioritised fair resolution and termination analysis: design
+# Prioritized fair resolution and termination analysis: design
 
 Status: approved
 
@@ -13,14 +13,15 @@ programs should then run efficiently without the programmer ordering subgoals.
 
 ## Goals
 
-- `--strategy prioritised`. `fair` stays the default.
+- `--strategy prioritized`. It was opt-in when built, and is now the default;
+  `prioritised` is accepted as an alias.
 - A termination analysis that is safe: a subgoal reported as terminating does.
 - First-order programs first, then higher-order ones (thesis, section 5.7).
 - The same resolution counts as the thesis where its program is known.
 
 ## Non-goals
 
-- Tabling, including tabled prioritised resolution.
+- Tabling, including tabled prioritized resolution.
 - Norms other than term-size. The norm stays a single function so that another
   can be added.
 - Constraint analysis by linear inequalities (thesis, section 5.8).
@@ -123,12 +124,12 @@ values are the builder's choice, with a comment on each.
   (section 6.1).
 - **Resolution counts**, from the thesis data in `gnuplot/misc.log/`:
 
-  | Query, list length 5, 10, 15 | Prioritised |
+  | Query, list length 5, 10, 15 | Prioritized |
   |---|---|
   | `reverse` forwards | 42, 132, 272 |
   | `reverse` backwards | 54, 154, 304 |
 
-  | Query, list length 2, 3, 4 | Prioritised |
+  | Query, list length 2, 3, 4 | Prioritized |
   |---|---|
   | `perm` forwards | 20, 58, 228 |
   | `perm` backwards | 38, 136, 576 |

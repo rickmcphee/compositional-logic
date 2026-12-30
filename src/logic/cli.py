@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from .engine import EngineError, LimitExceeded, Search
+from .engine import SPELLINGS, EngineError, LimitExceeded, Search
 from .loader import LoadError, load
 from .parser import ParseError, parse_query
 from .printer import show
@@ -117,7 +117,12 @@ def main(argv=None, stdin=None, stdout=None):
     out = stdout or sys.stdout
     arguments = argparse.ArgumentParser(prog="logic", description=__doc__)
     arguments.add_argument("files", nargs="*", help="programs to load")
-    arguments.add_argument("--strategy", choices=["fair", "prolog", "prioritised"], default="fair")
+    arguments.add_argument(
+        "--strategy",
+        choices=["fair", "prolog", "prioritized"],
+        type=lambda name: SPELLINGS.get(name, name),
+        default="prioritized",
+    )
     arguments.add_argument("--search", choices=["depth", "breadth"], default="depth")
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
@@ -130,8 +135,8 @@ def main(argv=None, stdin=None, stdout=None):
         help="after a query, print what must be known for its predicates to terminate",
     )
     options = arguments.parse_args(argv)
-    if (options.trace or options.show_calls) and options.strategy != "prioritised":
-        arguments.error("--trace and --show-calls need --strategy prioritised")
+    if (options.trace or options.show_calls) and options.strategy != "prioritized":
+        arguments.error("--trace and --show-calls need --strategy prioritized")
 
     try:
         database = load(options.files, prelude=not options.no_prelude)

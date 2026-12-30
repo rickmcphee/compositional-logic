@@ -4,7 +4,7 @@ Computation rule (which goal next):
   prolog  leftmost goal; a clause body goes in front of the pending goals
   fair    breadth-first: a clause body goes behind the pending goals
           (thesis, Definition 3.4)
-  prioritised
+  prioritized
           fair, but the leftmost goal proved to terminate goes first, with
           its body in front (thesis, chapter 5)
 Search order (which node of the SLD tree next): depth or breadth.
@@ -23,6 +23,10 @@ from .analysis.program import layout, literal
 from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
 NOT = Const("not")
+
+
+# Other accepted spellings of a strategy's name.
+SPELLINGS = {"prioritised": "prioritized"}
 
 
 class EngineError(Exception):
@@ -104,9 +108,12 @@ def _select(goals):
 class Search:
     """Iterate to get answers: one ``{variable name: term}`` per proof."""
 
-    def __init__(self, database, goals, strategy="fair", order="depth", limit=None, trace=None):
+    def __init__(
+        self, database, goals, strategy="prioritized", order="depth", limit=None, trace=None
+    ):
         """``trace(depth, goals, index, proved)`` is told of each goal chosen."""
-        if strategy not in ("prolog", "fair", "prioritised") or order not in ("depth", "breadth"):
+        strategy = SPELLINGS.get(strategy, strategy)
+        if strategy not in ("prolog", "fair", "prioritized") or order not in ("depth", "breadth"):
             raise ValueError(f"unknown strategy or order: {strategy}, {order}")
         self.database = database
         self.goals = tuple(goals)
@@ -114,7 +121,7 @@ class Search:
         self.order = order
         self.limit = limit
         self.trace = trace
-        if strategy == "prioritised":
+        if strategy == "prioritized":
             database.call_set().new_query()
         self.asked = set()  # predicates the call set was asked about
         self.resolutions = 0
@@ -123,7 +130,7 @@ class Search:
 
     def _choose(self, goals):
         """``(index of the next goal or None, is it known to terminate)``."""
-        if self.strategy == "prioritised":
+        if self.strategy == "prioritized":
             calls = self.database.call_set()
             for index, goal in enumerate(goals):
                 key = literal(goal, self.database.predicate_positions()).key
@@ -186,7 +193,7 @@ class Search:
             if self.limit is not None and self.resolutions >= self.limit:
                 raise LimitExceeded(f"gave up after {self.limit} resolutions")
             self.resolutions += 1
-            if self.strategy == "prioritised" and not preferred:
+            if self.strategy == "prioritized" and not preferred:
                 self.fair_steps += 1
 
             if node.clause + 1 < len(clauses):

@@ -11,7 +11,7 @@ Revive the compositional logic language from *Compositional Logic Programming* (
 ## Goals
 
 - Run the thesis examples and the programs in `programs/`.
-- Offer four strategies, so they can be compared as in chapter 6: Prolog-style, fair, fair tabled, prioritised fair.
+- Offer four strategies, so they can be compared as in chapter 6: Prolog-style, fair, fair tabled, prioritized fair.
 - Support negation as failure from the first stage.
 - Count resolutions and answers, as the original interpreters did.
 - Keep the code clear enough to read alongside the thesis.
@@ -37,7 +37,7 @@ Revive the compositional logic language from *Compositional Logic Programming* (
 ## Sources, in order of authority
 
 1. The thesis definitions.
-2. The surviving source (`logpar.mly`, `loglex.mll`, `loguse.ml`, the tabled and prioritised `interpret.ml`).
+2. The surviving source (`logpar.mly`, `loglex.mll`, `loguse.ml`, the tabled and prioritized `interpret.ml`).
 3. Appendices A to C, for the missing modules. They contain at least one typo (`goal` for `gs` in Appendix A's `resolve`).
 
 ## Language
@@ -73,9 +73,9 @@ Python 3.12 or later, [Lark](https://github.com/lark-parser/lark) as the only ru
 | `parser` | Lark parser for `grammar.lark`, with `layout` marking where clauses end |
 | `database` | Clauses grouped by predicate name |
 | `engine` | Resolution using its own stack or queue, never recursion on the proof |
-| `select` | Which subgoal next: leftmost, breadth-first fair, prioritised |
+| `select` | Which subgoal next: leftmost, breadth-first fair, prioritized |
 | `tabled` | Fair OLDT evaluation. A separate driver, since tabling is more than a selection rule |
-| `analysis` | Termination analysis for prioritised resolution |
+| `analysis` | Termination analysis for prioritized resolution |
 | `cli` | Load files, prompt for queries, print answers and counts |
 
 **Search order** is separate from subgoal selection. Depth-first is the default; breadth-first can be chosen, and some `cata.log` queries need it.
@@ -119,4 +119,4 @@ Each stage gets its own implementation plan and is usable when done.
 
 1. Core: parser, unification, Prolog-style and fair resolution, negation, command line.
 2. Fair tabled resolution.
-3. Prioritised fair resolution and termination analysis.
+3. Prioritized fair resolution and termination analysis.

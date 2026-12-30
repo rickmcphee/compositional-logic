@@ -3,6 +3,9 @@
 In a .test file, "%" lines describe the query that follows, "?-" is the query,
 "%=" lines are its answers in order ("no" means there are no more), and a "%!"
 line gives command-line options.
+
+A query that names no --strategy must give its answers under the default and
+under "fair".
 """
 
 from pathlib import Path
@@ -32,6 +35,11 @@ def cases():
             elif not line.strip():
                 if query:
                     yield pytest.param(path, query, options, expected, description, id=where)
+                    if "--strategy" not in options:
+                        fair = f"{options} --strategy fair".strip()
+                        yield pytest.param(
+                            path, query, fair, expected, description, id=f"{where}-fair"
+                        )
                 description, options, query, expected = [], "", None, []
 
 
@@ -59,7 +67,7 @@ def test_query(path, query, options, expected, description):
     search = Search(
         load([program] if program.exists() else []),
         parse_query(query),
-        strategy=settings.get("strategy", "fair"),
+        strategy=settings.get("strategy", "prioritized"),
         order=settings.get("search", "depth"),
         limit=int(settings.get("limit", 500_000)),
     )

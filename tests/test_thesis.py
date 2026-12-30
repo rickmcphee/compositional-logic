@@ -18,7 +18,7 @@ reverse (A:X) Y :- reverse X Z, append Z (A:nil) Y.
 def test_fair_reverse_resolutions(length, expected):
     """The quartic growth of figure 6.1."""
     query = "reverse (" + "a:" * length + "nil) Y."
-    found = Search(Database(parse_program(NAIVE_REVERSE)), parse_query(query))
+    found = Search(Database(parse_program(NAIVE_REVERSE)), parse_query(query), strategy="fair")
     next(iter(found))
     assert found.resolutions == expected
 

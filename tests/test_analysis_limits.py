@@ -56,7 +56,7 @@ def test_show_calls_after_too_many_instances(tmp_path):
     path = tmp_path / "grow.log"
     path.write_text(GROWING)
     out = io.StringIO()
-    options = ["--strategy", "prioritised", "--show-calls", "--limit", "50"]
+    options = ["--strategy", "prioritized", "--show-calls", "--limit", "50"]
     assert cli.main([str(path), *options], io.StringIO("not (p succ X).\n"), out) == 0
     assert "p succ/1: never proved" in out.getvalue()
 

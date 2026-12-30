@@ -29,11 +29,11 @@ Enter shows the next answer and `.` stops.
 
 | Option | Values |
 |---|---|
-| `--strategy` | `fair` (default), `prolog`, `prioritised` |
+| `--strategy` | `prioritized` (default; `prioritised` also works), `fair`, `prolog` |
 | `--search` | `depth` (default), `breadth` |
 | `--limit` | stop a query after this many resolutions |
-| `--trace` | with `prioritised`, print each goal chosen, and why |
-| `--show-calls` | with `prioritised`, print what is proved after each query |
+| `--trace` | with `prioritized`, print each goal chosen, and why |
+| `--show-calls` | with `prioritized`, print what is proved after each query |
 | `--no-prelude` | do not load the standard prelude |
 
 ## Language
@@ -191,16 +191,17 @@ queries to try. The test suite checks every answer in the `.test` files.
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
 | Fair tabled resolution (thesis chapter 4) | not started |
-| Prioritised fair resolution (chapter 5) | done |
+| Prioritized fair resolution (chapter 5) | done |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
 far more expensive (thesis, chapter 6). Queries in the `.test` files that need
-`--strategy prolog` say so.
+`--strategy prolog` say so. The others are checked under both `prioritized` and
+`fair`.
 
-### Prioritised resolution
+### Prioritized resolution
 
-`--strategy prioritised` is fair resolution, except that the leftmost goal
-proved to terminate, given which of its arguments are ground, goes first. The
+The default, `--strategy prioritized`, is fair resolution, except that the
+leftmost goal proved to terminate, given which of its arguments are ground, goes first. The
 proof is the termination analysis of chapter 5, made as goals are met. A goal
 that is not proved takes a fair step, so the answers are the same as under
 `fair`, though they may come in another order. Where `fair` is stuck on a
@@ -211,7 +212,7 @@ under `fair` then do, such as `qsort X [1,2,3]`.
 To see what the analysis did, run with `--show-calls` and `--trace`:
 
 ```
-$ logic programs/sorting/sorting.log --strategy prioritised --show-calls
+$ logic programs/sorting/sorting.log --show-calls
 # :- qsort X [1,2]
 ```
 
