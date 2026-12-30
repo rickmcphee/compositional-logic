@@ -142,7 +142,8 @@ class Search:
         return _select(goals), False
 
     def __iter__(self):
-        query = variables(self.goals)
+        # The parser makes variables with a `_`, for arithmetic; nobody asked for those.
+        query = [v for v in variables(self.goals) if not v.name.startswith("_")]
         breadth = self.order == "breadth"
         frames = [_Frame(_Node(self.goals, tuple(query)))]
         renamings = 0

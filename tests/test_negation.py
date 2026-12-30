@@ -2,12 +2,12 @@ from logic.engine import Database, Search
 from logic.parser import parse_program, parse_query
 
 PROGRAM = """
-p a :- .
-q a :- .
-q b :- .
-even z :- .
-even (s N) :- not (even N).
-maybe X :- not (q X).
+p a
+q a
+q b
+even z
+even (s N) if not (even N).
+maybe X if not (q X).
 """
 
 
@@ -33,7 +33,7 @@ def test_stuck_is_not_no():
 
 
 def test_stuck_inside_a_negation_is_stuck_outside():
-    program = "inner X :- not (p Y).\np a :- ."
+    program = "inner X if not (p Y).\np a"
     found = Search(Database(parse_program(program)), parse_query("not (inner a)."))
     assert list(found) == [] and found.stuck
 

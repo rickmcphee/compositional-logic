@@ -7,10 +7,10 @@ from logic.loader import PRELUDE, load
 from logic.parser import parse_program, parse_query
 
 NAIVE_REVERSE = """
-append nil Y Y :- .
-append (A:X) Y (A:Z) :- append X Y Z.
-reverse nil nil :- .
-reverse (A:X) Y :- reverse X Z, append Z (A:nil) Y.
+append nil Y Y
+append (A:X) Y (A:Z) if append X Y Z.
+reverse nil nil
+reverse (A:X) Y if reverse X Z, append Z (A:nil) Y.
 """
 
 

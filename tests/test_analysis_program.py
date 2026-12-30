@@ -11,13 +11,13 @@ def test_dependencies_come_first():
 
 
 def test_mutual_recursion_is_one_component():
-    program = "even z\neven (s N) :- odd N\nodd (s N) :- even N"
+    program = "even z\neven (s N) if odd N\nodd (s N) if even N"
     (only,) = components(db(program), ("even", 1))
     assert set(only) == {("even", 1), ("odd", 1)}
 
 
 def test_negated_goal_is_a_dependency():
-    program = "p X :- not (q X)\nq a"
+    program = "p X if not (q X)\nq a"
     assert components(db(program), ("p", 1)) == [[("q", 1)], [("p", 1)]]
 
 
@@ -27,7 +27,7 @@ def test_variable_headed_goal_has_no_key():
 
 
 def test_definition_is_expanded_per_arity():
-    program = db("f = g\ng a b\ng a b c")
+    program = db("f == g\ng a b\ng a b c")
     assert components(program, ("f", 2)) == [[("g", 2)], [("f", 2)]]
     assert components(program, ("f", 3)) == [[("g", 3)], [("f", 3)]]
     ((head, (body,)),) = clauses_for(program, ("f", 2))
@@ -35,12 +35,12 @@ def test_definition_is_expanded_per_arity():
 
 
 def test_arity_is_capped():
-    found = components(db("loop = loop a"), ("loop", 0))
+    found = components(db("loop == loop a"), ("loop", 0))
     assert max(arity for part in found for _, arity in part) == MAX_ARITY
 
 
 def test_long_chain_does_not_recurse():
-    program = "\n".join(f"p{i} X :- p{i + 1} X" for i in range(3000)) + "\np3000 a"
+    program = "\n".join(f"p{i} X if p{i + 1} X" for i in range(3000)) + "\np3000 a"
     assert len(components(db(program), ("p0", 1))) == 3001
 
 
@@ -79,13 +79,13 @@ def test_a_deep_predicate_value_has_no_name():
 
 def test_growing_instances_are_cut_off():
     # R must be called somewhere, or it is only data
-    database = load_text("p R X :- p (R . R) X\np R X :- R X", prelude=True)
+    database = load_text("p R X if p (R . R) X\np R X if R X", prelude=True)
     components(database, key_of(database, "p succ a."))  # returns
 
 
 def test_too_many_instances():
     # every step offers two new shapes, so the number of shapes grows as 2**depth
-    program = "p R X :- p (conv R) X\np R X :- p (star R) X\np R X :- R X"
+    program = "p R X if p (conv R) X\np R X if p (star R) X\np R X if R X"
     database = load_text(program, prelude=True)
     with pytest.raises(TooMany):
         components(database, key_of(database, "p succ a."))

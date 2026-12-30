@@ -42,13 +42,17 @@ Revive the compositional logic language from *Compositional Logic Programming* (
 
 ## Language
 
-The [syntax design](2026-12-29-syntax-design.md) defines the syntax in full:
-definitions with `=`, combinator symbols, lists, tuples and layout.
+The [syntax design](2026-12-29-syntax-design.md) and the
+[operators design](2026-12-30-operators-syntax-design.md) define the syntax in
+full; where they differ, the second holds.
 
 - Curried terms: constant, variable, application.
-- Rules `head :- body`, facts `head`, definitions `head = term`; `%` comments.
+- Rules `head if body`, facts `head`, definitions `head == term`; `%` comments.
+- `head = term` and the goal `p a = T` put the output last: `p a T`.
+- Infix `+ - * /` and `< <= >= >` stand for prelude goals.
 - `X $op Y` means `op X Y`. `H:T` is a right-associative list cell.
-- Numbers are Peano terms. `"abc"` is a list of characters. `'a'` is a character.
+- Numbers are Peano terms, and `N+1` is `s N`. `"abc"` is a list of characters.
+  `'a'` is a character.
 - Queries may start `# :-` or `?-`.
 - `(A,B)` means `pair A B`. This is an addition: some example files use it, the surviving grammar does not.
 - `not G` is negation as failure.
@@ -58,8 +62,8 @@ definitions with `=`, combinator symbols, lists, tuples and layout.
 A standard prelude (`src/logic/prelude.clp`) is loaded by default and can be
 skipped with `--no-prelude`. Programs may not extend a prelude predicate.
 A prelude relation on data has one input and one output, with tuples for
-several of either (`add (M,N) K`); higher-order relations take their relations
-and settings first, then input and output (`zipWith R (X,Y) Z`).
+several of either (`add (M,N) = K`); higher-order relations take their relations
+and settings first, then input and output (`zipWith R (X,Y) = Z`).
 Each program in `programs/` comes with a `.test` file whose described queries
 and answers the test suite checks.
 
@@ -92,7 +96,7 @@ Python 3.12 or later, [Lark](https://github.com/lark-parser/lark) as the only ru
 
 ```
 logic --strategy fair
-# :- append (X,Y) [1,2]
+# :- append (X,Y) = [1,2]
 X = []
 Y = [1,2] ?
 ```

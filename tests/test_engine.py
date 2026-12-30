@@ -6,8 +6,8 @@ from logic.parser import Clause, parse_program, parse_query
 from logic.printer import show
 
 APPEND = """
-append nil Y Y :- .
-append (A:X) Y (A:Z) :- append X Y Z.
+append nil Y Y
+append (A:X) Y (A:Z) if append X Y Z.
 """
 
 
@@ -39,28 +39,26 @@ def test_counts_every_clause_tried():
 
 
 def test_fair_terminates_where_prolog_loops():
-    program = "loop X :- loop X.\nfail a :- .\n"
+    program = "loop X if loop X.\nfail a\n"
     with pytest.raises(LimitExceeded):
         list(search(program, "loop X, fail b.", strategy="prolog", limit=1000))
     assert list(search(program, "loop X, fail b.", strategy="fair", limit=1000)) == []
 
 
 def test_breadth_first_finds_what_depth_first_misses():
-    program = "n X :- n (s X).\nn z :- ."
+    program = "n X if n (s X).\nn z"
     with pytest.raises(LimitExceeded):
         next(iter(search(program, "n z.", order="depth", limit=1000)))
     assert next(iter(search(program, "n z.", order="breadth", limit=1000))) == {}
 
 
 def test_higher_order_call():
-    program = (
-        APPEND + "map R nil nil :- .\nmap R (A:X) (B:Y) :- R A B, map R X Y.\nsucc N (s N) :- ."
-    )
+    program = APPEND + "map R nil nil\nmap R (A:X) (B:Y) if R A B, map R X Y.\nsucc N (s N)"
     assert answers(search(program, "map succ (1:2:nil) Y.")) == [{"Y": "[2,3]"}]
 
 
 def test_unbound_predicate_waits_then_is_stuck():
-    program = "is p :- .\np a :- ."
+    program = "is p\np a"
     assert answers(search(program, "X a, is X.", strategy="prolog")) == [{"X": "p"}]
     found = search(program, "X a.")
     assert list(found) == [] and found.stuck
@@ -72,13 +70,13 @@ def test_undefined_predicate_fails():
 
 
 def test_long_list_does_not_recurse():
-    program = "len nil z :- .\nlen (A:X) (s N) :- len X N."
+    program = "len nil z\nlen (A:X) (s N) if len X N."
     query = "len (" + "a:" * 3000 + "nil) N."
     assert answers(search(program, query)) == [{"N": "3000"}]
 
 
 def define(left, right):
-    """The clause ``left = right``, built by hand."""
+    """The clause ``left == right``, built by hand."""
     (head,), (body,) = parse_query(left), parse_query(right)
     return Clause(head, (body,), definition=True)
 
@@ -89,7 +87,7 @@ def defined(definition, program, query, **options):
 
 
 def test_definition_passes_on_any_number_of_arguments():
-    program = "g a b :- .\ng a b c :- ."
+    program = "g a b\ng a b c"
     assert answers(defined(define("f", "g"), program, "f a X.")) == [{"X": "b"}]
     assert answers(defined(define("f", "g"), program, "f a b X.")) == [{"X": "c"}]
 
@@ -101,15 +99,15 @@ def test_definition_keeps_its_own_arguments():
 
 
 def test_definition_needs_its_own_arguments():
-    found = defined(define("f A", "g A"), "g A :- .", "f.")
+    found = defined(define("f A", "g A"), "g A", "f.")
     assert list(found) == [] and not found.stuck
 
 
 @pytest.mark.parametrize("strategy", ["prolog", "fair"])
 def test_definition_costs_one_resolution(strategy):
-    fact = "g a b :- ."
+    fact = "g a b"
     by_definition = defined(define("f", "g"), fact, "f a X.", strategy=strategy)
-    by_rule = search("f X Y :- g X Y.\n" + fact, "f a X.", strategy=strategy)
+    by_rule = search("f X Y if g X Y.\n" + fact, "f a X.", strategy=strategy)
     assert answers(by_definition) == answers(by_rule) == [{"X": "b"}]
     assert by_definition.resolutions == by_rule.resolutions
 

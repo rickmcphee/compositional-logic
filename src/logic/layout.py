@@ -5,27 +5,17 @@ from itertools import chain, pairwise
 from lark import Token
 
 # A line may be broken next to one of these, or anywhere inside brackets.
-CONNECTIVES = {"COMMA", "IF", "EQUAL", "COLON", "OP", "PARALLEL", "DOT", "AMPERSAND", "VBAR"}
+CONNECTIVES = {
+    *("COMMA", "IF", "DEFINE", "EQUAL", "COMPARE"),
+    *("COLON", "OP", "DOT", "AND", "OR", "SIDE", "ADD", "MUL"),
+}
 OPENING, CLOSING = ("LPAR", "LSQB"), ("RPAR", "RSQB")
-POSTFIX = ("STAR", "PLUS")
-OPERANDS = ("VAR", "NAME", "NUMBER", "STRING", "CHAR", "TILDE", *OPENING)  # how one starts
 
 
 class ParseError(Exception):
     def __init__(self, line, message):
         super().__init__(f"line {line}: {message}")
         self.line = line
-
-
-def check_postfix(previous, token, following):
-    """Raise if ``*`` or ``+`` is written like an infix operator."""
-    if token.type not in POSTFIX:
-        return
-    apart = previous is None or previous.end_pos != token.start_pos
-    joined = following and following.type in OPERANDS and following.start_pos == token.end_pos
-    if apart or joined:
-        advice = "write R* or R+ next to its relation; there is no infix arithmetic"
-        raise ParseError(token.line, f"misplaced {token.value!r}; {advice}")
 
 
 def check_start(token, previous):
@@ -45,10 +35,13 @@ def check_start(token, previous):
     raise ParseError(token.line, message)
 
 
-def check_break(token, previous):
+def check_break(token, previous, defining):
     """Raise unless ``token`` may follow ``previous`` in a clause, outside brackets."""
     if token.line > previous.line and CONNECTIVES.isdisjoint((previous.type, token.type)):
-        raise ParseError(token.line, "a line may only be broken next to a comma or an operator")
+        message = "a line may only be broken next to a comma or an operator"
+        if previous.type in ("PLUS", "STAR") and not defining:
+            message += f"; for arithmetic, put a space before the '{previous.value}'"
+        raise ParseError(token.line, message)
 
 
 class Layout:
@@ -60,7 +53,8 @@ class Layout:
     one clause however it is laid out, so only a ``.`` at the very end of it counts.
     """
 
-    always_accept = ()
+    # Lexed even where no rule takes them, so that the error can name them.
+    always_accept = ("ARROW", "DEFINE", "IF")
 
     def __init__(self, query):
         self.query = query
@@ -68,13 +62,16 @@ class Layout:
     def process(self, stream):
         start, previous, depth = None, None, 0
         program = not self.query
+        defining = False  # a definition has no goals, so no arithmetic to advise on
         for token, following in pairwise(chain(stream, [None])):
-            check_postfix(previous, token, following)
+            if program and token.type == "ARROW":
+                raise ParseError(token.line, "write `if` for a rule, not `:-`")
             if program and start is None:
                 check_start(token, previous)
             elif program and not depth:
-                check_break(token, previous)
+                check_break(token, previous, defining)
             start = start or token.line
+            defining = defining or token.type == "DEFINE"
             depth += (token.type in OPENING) - (token.type in CLOSING)
             line_end = following is None or (program and following.line > token.line)
             next_clause = program and (following is None or following.column == 1)
@@ -83,10 +80,10 @@ class Layout:
                 yield token
             if dot or next_clause:
                 if token.type == "IF":
-                    raise ParseError(token.line, "the body after ':-' must be indented")
+                    raise ParseError(token.line, "the body after 'if' must be indented")
                 if token.type == "OP":
                     advice = f"indent the rest of the clause after '{token.value}'"
                     raise ParseError(token.line, advice + ", or end it with '.'")
                 yield Token("END", start, line=token.line)
-                start, depth = None, 0
+                start, depth, defining = None, 0, False
             previous = token

@@ -50,9 +50,8 @@ def show(term):
             out.append(str(count))
             continue
         if count:
-            out.append(f"({count}+")
-            stack.append(")")
-            stack.append((base, True))
+            parts = [(base, True), f"+{count}"]
+            stack.extend(reversed(["(", *parts, ")"] if nested else parts))
             continue
         if term == NIL:
             out.append("[]")

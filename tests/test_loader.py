@@ -19,7 +19,7 @@ def test_prelude_can_be_skipped():
 
 def test_redefining_the_prelude_is_an_error(tmp_path):
     path = tmp_path / "mine.clp"
-    path.write_text("append a b c :- .\n")
+    path.write_text("append a b c\n")
     with pytest.raises(LoadError, match="append"):
         load([path])
     assert len(load([path], prelude=False).predicates["append"]) == 1
@@ -34,8 +34,8 @@ def test_command_line_option(options, expected):
 
 def test_union_works_at_any_arity(tmp_path):
     path = tmp_path / "three.clp"
-    path.write_text("one a b c :- .\ntwo a b d :- .\n")
-    search = Search(load([path]), parse_query("(one | two) a b X"))
+    path.write_text("one a b c\ntwo a b d\n")
+    search = Search(load([path]), parse_query("(one || two) a b X"))
     assert [show(answer["X"]) for answer in search] == ["c", "d"]
 
 

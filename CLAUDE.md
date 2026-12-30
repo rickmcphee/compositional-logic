@@ -20,6 +20,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/grammar.lark`: the syntax
 - `src/logic/layout.py`: where clauses end
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
+- `src/logic/sugar.py`: shorthand into plain terms and goals
 - `src/logic/engine.py`: resolution, goal selection, negation
 - `src/logic/analysis/`: termination analysis for `--strategy prioritized`
 - `src/logic/loader.py`, `prelude.clp`: the standard prelude and loading
@@ -44,20 +45,28 @@ Run all four checks before saying work is done. CI runs the same ones.
 
 - Inputs first, output last.
 - A prelude relation on data has one input and one output, with tuples for
-  several of either: `add (M,N) K`. Higher-order relations take their relations
-  and settings first, then input and output: `foldr R C X Y`.
-- `head :- goal, goal` is a rule. A fact is a bare head, `head`.
-- `f A = B`: `f A`, applied to any further arguments, is `B` applied to them.
-- Symbols, tightest first: `R*` `R+` (closure), `~R` (converse), `H:T`,
-  application and `R $op S` (`op R S`), `||` (side by side), `.` (composition),
-  `&` (and), `|` (or).
+  several of either: `add (M,N) = K`. Higher-order relations take their
+  relations and settings first, then input and output: `foldr R C X = Y`.
+- `head if goal, goal` is a rule; `if` is reserved. A fact is a bare head.
+- `=` means output: `p a = T` is `p a T`, as a head or a goal. `==` defines:
+  `f a == B` makes `f a`, applied to any further arguments, `B` applied to them.
+- `+ - * /` stand for goals of `add`, `sub`, `mul`, `div`; `E+k`, `k` a
+  number, is just the term (`N+1` is `s N`). `< <= >= >` stand for `lt`, `leq`,
+  `geq`, `gt`, between single arguments.
+- Symbols, tightest first: `R*` `R+` (closure), `~R` (converse), `* /`, `+ -`,
+  `H:T`, application and `R $op S` (`op R S`), `|` (side by side), `.`
+  (composition), `&&` (both), `||` (union). `|` and `||` differ.
+- A `+` or `*` touching its left operand and no operand on its right is a
+  closure, so `M+ 1`, or a `+` ending a line inside brackets, is not addition.
 - `R . S` runs S first, then R. `R $comp S` is R then S.
+- A symbol may head a clause in parentheses: `(R . S) A = C if ...`.
 - `[a,b]` is `a:b:nil` and `(a,b,c)` is `pair a (pair b c)`.
 - A clause starts in the first column; indented lines continue it. A final `.`
-  is optional. Do not put two clauses on a line: `f = g. h a.` is a composition.
+  is optional. Do not put two clauses on a line: `f == g. h a.` is a composition.
 - `prioritized` is the default strategy, and searches breadth first. Check a new prelude predicate under it,
   `fair` and `prolog`, and run it backwards.
-- Programs may not add clauses to a prelude predicate.
+- Programs may not add clauses to a prelude predicate (`sub`, `div` and `quot`
+  are among them).
 
 ## Writing programs and tests
 
@@ -65,7 +74,7 @@ Every `.test` query has a comment describing it, a `?-` line and `%=` answers in
 order (`no` means no more). `%!` sets options. Verify each expected answer by
 reasoning about it, not by copying what the engine printed.
 
-Prefer the sugar (`=`, the symbols) to saving resolutions, unless the cost grows
+Prefer the sugar (`=`, `==`, the symbols) to saving resolutions, unless the cost grows
 faster with input size or a query stops finishing. Say why in a comment on any
 clause kept in the long form.
 

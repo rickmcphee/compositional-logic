@@ -5,12 +5,26 @@ while Lark parses, so no tree is built and nothing recurses over the input.
 """
 
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 
 from lark import Lark, Transformer, v_args
 from lark.exceptions import UnexpectedCharacters, UnexpectedInput
 
 from .layout import Layout, ParseError
+from .sugar import (
+    COMPARISONS,
+    MARKERS,
+    ZERO,
+    Marker,
+    arithmetic,
+    comparison,
+    equation,
+    expand,
+    expand_clause,
+    needs_goals,
+    plus,
+)
 from .terms import App, Const, Var, app, spine
 
 GRAMMAR = Path(__file__).with_name("grammar.lark")
@@ -20,23 +34,21 @@ GRAMMAR = Path(__file__).with_name("grammar.lark")
 class Clause:
     head: object
     body: tuple
-    definition: bool = False  # ``head = body``, whose body is the one term
+    definition: bool = False  # ``head == body``, whose body is the one term
 
 
-def number(n):
-    term = Const("z")
-    for _ in range(n):
-        term = App(Const("s"), term)
-    return term
+# The heads of lists written with `:`, brackets or a string, as ``ZERO`` is of
+# written numbers: equal to the names `cons` and `nil`, but not the same objects.
+CONS, NIL = Const("cons"), Const("nil")
 
 
 def cons(head, tail):
-    return app(Const("cons"), head, tail)
+    return app(CONS, head, tail)
 
 
 def linked(items):
     """The list of ``items``, as ``cons`` cells ending in ``nil``."""
-    term = Const("nil")
+    term = NIL
     for item in reversed(items):
         term = cons(item, term)
     return term
@@ -47,16 +59,60 @@ def operator(token):
     return Const(token[1:].strip())
 
 
-def clause(end, head, body=(), definition=False):
+def is_data_head(head, definition, output):
+    """Whether ``head`` is a value, and so cannot name what a clause is about."""
+    predicate, args = spine(head)
+    # Written as a number or a list, rather than by the name `z`, `cons` or `nil`.
+    if predicate is ZERO or predicate is CONS or predicate is NIL:
+        return True
+    if predicate.name == "cons":
+        # ``cons`` is also a prelude relation, so ``cons L M`` may be a fact about it.
+        return len(args) + (output is not None or definition) > 2
+    return predicate.name in ("s", "pair") and bool(args)
+
+
+def check_head(line, head, definition, output):
     predicate = spine(head)[0]
     if not isinstance(predicate, Const) or predicate.name == "not":
-        raise ParseError(end.value, "a clause head must start with a predicate name")
-    return Clause(head, body, definition)
+        raise ParseError(line, "a clause head must start with a predicate name")
+    if isinstance(predicate, Marker):
+        advice = f"name the predicate, as in `{MARKERS[predicate.name].name} (M,N)`"
+        raise ParseError(line, f"arithmetic cannot head a clause; {advice}")
+    if is_data_head(head, definition, output):
+        raise ParseError(line, "a number, a tuple or a list cannot head a clause")
+    if output is not None and isinstance(head, Const):
+        advice = "write `==` to define it, or give a fact about it without `=`"
+        raise ParseError(line, f"a bare name cannot take `=`; {advice}")
+
+
+def clause(end, head, goals=(), output=None):
+    """A clause whose head is ``head``, applied to ``output`` if it has one."""
+    check_head(end.value, head, False, output)
+    return Clause(*expand_clause(head, output, goals, end.value))
+
+
+def definition(end, head, body):
+    check_head(end.value, head, True, None)
+    if needs_goals(head) or needs_goals(body):
+        advice = "write a clause with `=` instead"
+        raise ParseError(end.value, f"a definition has no goals to do arithmetic in; {advice}")
+    return Clause(head, (body,), definition=True)
+
+
+def rule_clause(end, head, goals, output=None):
+    if not goals:
+        raise ParseError(end.value, "`if` needs a body; write a fact as a bare head")
+    return clause(end, head, goals, output)
 
 
 def apply_to_children(name):
     """A rule that means ``name`` applied to its parts."""
     return lambda self, *parts: app(Const(name), *parts)
+
+
+def postfix(name):
+    """A rule that means ``name`` applied to what is before a symbol."""
+    return lambda self, relation, symbol: App(Const(name), relation)
 
 
 @v_args(inline=True)
@@ -65,19 +121,34 @@ class Builder(Transformer):
         return list(clauses)
 
     def query(self, goals, end=None):
-        return list(goals)
+        return expand(goals, end.value if end else 1, count(1))
 
     def fact(self, head, end):
         return clause(end, head)
 
     def rule(self, head, goals, end):
-        return clause(end, head, goals)
+        return rule_clause(end, head, goals)
+
+    def output_fact(self, head, output, end):
+        return clause(end, head, output=output)
+
+    def output_rule(self, head, output, goals, end):
+        return rule_clause(end, head, goals, output)
 
     def definition(self, head, body, end):
-        return clause(end, head, (body,), definition=True)
+        return definition(end, head, body)
 
     def goals(self, *goals):
         return goals
+
+    def equation(self, left, right):
+        return equation(left, right)
+
+    def comparison(self, left, operator, right):
+        return comparison(left, str(operator), right)
+
+    def arithmetic(self, left, operator, right):
+        return arithmetic(left, str(operator), right, operator.line)
 
     def terms(self, *terms):
         return terms
@@ -85,10 +156,12 @@ class Builder(Transformer):
     cup = apply_to_children("cup")
     cap = apply_to_children("cap")
     par = apply_to_children("par")
-    cons = apply_to_children("cons")
     conv = apply_to_children("conv")
-    star = apply_to_children("star")
-    closure = apply_to_children("closure")
+    star = postfix("star")
+    closure = postfix("closure")
+
+    def cons(self, head, tail):
+        return cons(head, tail)
 
     def after(self, second, first):
         return app(Const("comp"), first, second)
@@ -109,7 +182,7 @@ class Builder(Transformer):
         return Const(str(token))
 
     def number(self, token):
-        return number(int(token))
+        return plus(int(token), ZERO)
 
     def string(self, token):
         return linked([Const(char) for char in token[1:-1]])
@@ -143,11 +216,19 @@ PROGRAM, QUERY = build("program"), build("query")
 
 
 BRACKET = "put an operator expression in parentheses"
-EQUATE = "only a clause can define, so write `id X Y` for a goal"
+DEFINES = "`==` defines a name, and only a clause can; write `=` for a goal"
+EQUALS = "`=` makes a goal, or gives a clause's output; it is not a term"
+COMPARES = "a comparison is a goal, not a term, between single arguments; write `{} M N`"
+POSTFIX = "for arithmetic, put a space on both sides or on neither"
 ADVICE = {
     "DOT": BRACKET + ", and one clause to a line",
-    **dict.fromkeys(("AMPERSAND", "VBAR", "PARALLEL", "OP"), BRACKET),
-    **dict.fromkeys(("EQUAL", "="), EQUATE),  # a query's grammar has no EQUAL token
+    **dict.fromkeys(("AND", "OR", "SIDE", "OP"), BRACKET),
+    "&": "write `&&` for both",  # a lone `&` is no token at all
+    "DEFINE": DEFINES,
+    "EQUAL": EQUALS,
+    **dict.fromkeys(("STAR", "PLUS"), POSTFIX),
+    "ARROW": "write `if` for a rule, not `:-`",
+    "ADD": "`+` and `-` go between two terms, and there are no negative numbers",
 }
 
 
@@ -160,7 +241,9 @@ def explain(error, query):
     if kind in ("END", "$END"):
         remedy = "finish the goal" if query else "indent the next line to continue"
         return f"this ends too soon; {remedy}, or close a bracket"
-    advice = ADVICE.get(kind)
+    advice = COMPARES.format(COMPARISONS[found]) if kind == "COMPARE" else ADVICE.get(kind)
+    if query and kind == "IF":  # a program's clause may have one, so only a query is told
+        advice = "`if` belongs in a program's clause, not a query"
     return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
 
 
