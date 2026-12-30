@@ -77,7 +77,7 @@ def test_interrupt_while_storing_results_leaves_nothing_behind():
                 self[key] = value
 
     calls = CallSet(db("even z\neven (s N) :- odd N\nodd (s N) :- even N"))
-    calls.constraints = Interrupted()
+    calls.whole.constraints = Interrupted()
     with pytest.raises(KeyboardInterrupt):
         calls.terminates(("even", 1), (T,))
     assert calls.terminates(("even", 1), (T,))

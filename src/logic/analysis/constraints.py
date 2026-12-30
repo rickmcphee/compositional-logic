@@ -56,6 +56,6 @@ def _clause_constraints(head, body, known, budget):
         mapping = base.copy()
         for i, relations in enumerate(chosen, 1):
             mapping.relate(mapping.nodes(i), relations)
-        if mapping.propagate():
+        if mapping.propagate(budget):
             found.add(mapping.relations(mapping.nodes(0)))
     return found

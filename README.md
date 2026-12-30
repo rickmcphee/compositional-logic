@@ -233,8 +233,9 @@ The analysis is cautious, and these limits show:
 
 - A predicate that is still unknown when the goal is met, as `R` in `map R`, or
   one held inside data, is not proved. Nor is one whose instances keep growing.
-- Analysis of one group of mutually recursive predicates has a work budget of a
-  few seconds. A large group is left unproved.
+- Analysis has a work budget: a few seconds for one group of mutually recursive
+  predicates, and not much more for all that one query leads to. A large group
+  is left unproved, and parts of tuples are not then looked at.
 
 ## Development
 

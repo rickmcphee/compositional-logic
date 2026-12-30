@@ -102,20 +102,22 @@ def _rebuild(shape):
     return made
 
 
-def clauses_for(database, key):
+def clauses_for(database, key, layout=None):
     """``(head arguments, body literals)`` for each clause that can prove ``key``.
 
-    Arguments that are tuples everywhere have their parts after them.
+    Arguments that are tuples everywhere have their parts after them, or as
+    ``layout(key)`` says.
     """
+    layout = layout or database.layout
     found = []
     for head, body in _clauses(database, key):
         head, body, parts = clause_expander(head, body)
         goals = [literal(goal, database.predicate_positions()) for goal in body]
         for i, goal in enumerate(goals):
             if goal.key is not None and goal.key[1] <= MAX_ARITY:
-                args = expand(database.layout(goal.key), goal.args, parts)
+                args = expand(layout(goal.key), goal.args, parts)
                 goals[i] = Literal(goal.key, args, goal.negated)
-        found.append((expand(database.layout(key), head, parts), tuple(goals)))
+        found.append((expand(layout(key), head, parts), tuple(goals)))
     return found
 
 

@@ -87,9 +87,10 @@ class Mapping:
         for node, ground in zip(nodes, pattern, strict=True):
             self.black[node] = self.black[node] or ground
 
-    def propagate(self):
+    def propagate(self, budget=None):
         """Close the bounds and the colours; False if the sizes are impossible."""
         bounds, size = self.bounds, self.size
+        work = 0  # the arithmetic, which grows fast with the variables in the sizes
         for k in range(size):
             for u in range(size):
                 first = bounds.get((u, k))
@@ -98,7 +99,10 @@ class Mapping:
                 for v in range(size):
                     second = bounds.get((k, v))
                     if second is not None:
+                        work += (1 + len(first.variables) + len(second.variables)) ** 2
                         self._bound(u, v, first + second)
+        if budget is not None:
+            budget.spend(work)
         if any(bounds.get((u, u), _ZERO).is_positive for u in range(size)):
             return False
         self._spread_black()
