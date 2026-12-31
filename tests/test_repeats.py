@@ -5,10 +5,12 @@ import tracemalloc
 
 import pytest
 
+from logic import repeats
 from logic.engine import Database, LimitExceeded, Search
 from logic.parser import parse_program, parse_query
 from logic.printer import show
 from logic.repeats import Keys
+from logic.terms import App, Const, Var, app, equal, substitute
 
 GRAPH = """\
 edge a b
@@ -56,6 +58,78 @@ def test_deep_terms_do_not_recurse():
     keys = Keys()
     for end in ("nil", "X"):
         assert key(keys, f"p {lst(50_000, end)}") == key(keys, f"p {lst(50_000, end)}")
+
+
+def random_term(rng, depth):
+    if depth == 0 or rng.random() < 0.3:
+        return rng.choice([Const("a"), Const("apply"), Const("0"), Var("X"), Var("Y"), Var("Z")])
+    return App(random_term(rng, depth - 1), random_term(rng, depth - 1))
+
+
+def renamed_alike(one, other):
+    """Is one term the other with its variables renamed?  Compared part by part."""
+    if isinstance(one, App) and isinstance(other, App):
+        pairs = [*renamed_alike(one.fun, other.fun), *renamed_alike(one.arg, other.arg)]
+    elif isinstance(one, Var) and isinstance(other, Var):
+        pairs = [(one, other)]
+    else:
+        pairs = [] if one == other else [(None, one), (None, other)]
+    return pairs
+
+
+@pytest.mark.parametrize("limit", [0, 6, 10_000])  # every query named, some, none
+def test_keys_match_a_comparison_part_by_part(limit, monkeypatch):
+    monkeypatch.setattr(repeats, "WRITTEN_OUT", limit)
+    rng, keys, alike = random.Random(1), Keys(), 0
+    for _ in range(8000):
+        one, other = random_term(rng, 3), random_term(rng, 3)
+        if rng.random() < 0.3:  # make a renaming, or nearly, more likely
+            names = [Var("X"), Var("Y"), Var("Z")]
+            other = substitute_all(one, dict(zip(names, rng.choices(names, k=3), strict=True)))
+        pairs = set(renamed_alike(one, other))
+        expected = len(pairs) == len({a for a, _ in pairs}) == len({b for _, b in pairs})
+        assert (keys.key((one,)) == keys.key((other,))) is expected, (show(one), show(other))
+        alike += expected
+    assert 500 < alike < 7500
+
+
+def substitute_all(term, names):
+    """Every variable replaced at once, on new objects."""
+    if isinstance(term, App):
+        return App(substitute_all(term.fun, names), substitute_all(term.arg, names))
+    return names.get(term, term)
+
+
+def doubled(depth, share):
+    """``f`` applied to two equal terms, ``depth`` times over, on one object or two."""
+    term = App(Const("g"), Var("X"))
+    for _ in range(depth):
+        term = app(Const("f"), term, term if share else substitute(term, {Var("X"): Var("Y")}))
+        if not share:
+            term = substitute(term, {Var("Y"): Var("X")})
+    return term
+
+
+def test_equal_terms_have_one_key_however_their_parts_are_shared():
+    keys = Keys()
+    shared, apart = doubled(6, True), doubled(6, False)
+    assert equal(shared, apart)
+    assert keys.key((shared,)) == keys.key((apart,))
+    one, other = Var("X"), Var("Y")
+    twice = app(Const("f"), App(Const("g"), one), App(Const("g"), one))
+    differ = app(Const("f"), App(Const("g"), one), App(Const("g"), other))
+    assert keys.key((twice,)) != keys.key((differ,))
+
+
+def test_a_part_used_many_times_is_walked_once():
+    # printed out, the term has 2 ** 200 parts
+    keys = Keys()
+    assert keys.key((doubled(200, True),)) == keys.key((doubled(200, True),))
+
+
+def test_a_search_with_a_term_that_doubles_ends():
+    program = "double z X X\ndouble (s N) X Y if double N (pair X X) Y\np N if double N X Y"
+    assert run(program, "p 200") == (["yes"], "no")
 
 
 def test_the_record_does_not_grow_with_every_list_a_search_builds():

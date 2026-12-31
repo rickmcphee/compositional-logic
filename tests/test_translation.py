@@ -13,8 +13,7 @@ from logic.parser import parse_program, parse_query
 from logic.printer import show
 
 # Queries that do not finish within SOURCE_LIMIT resolutions, when every proof is
-# looked for.  Nothing is
-# checked about them here, and the paper says how many there are.
+# looked for.  Nothing is checked about them here, and the paper says how many.
 OVER_LIMIT = {
     ("graph", "not (path d a)"),
     ("graph", "path a = Y"),

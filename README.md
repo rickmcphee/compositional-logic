@@ -250,11 +250,12 @@ far more expensive (thesis, chapter 6). Queries in the `.test` files that need
 `fair`.
 
 A search drops a query that it has already explored, up to the names of its
-variables. So a search round a cycle ends, and each answer is given once. It also
+variables. So a search that only comes back to the same queries ends, and each
+answer is given once. It also
 means that `not` succeeds for a goal that only a cycle supports: given just
 `loop if loop`, `not loop` is `yes`. This goes beyond the thesis, and
-`--all-proofs` turns it off. A query that keeps growing, as left recursion does
-under `--strategy prolog`, still never ends.
+`--all-proofs` turns it off. A search whose queries keep growing still never
+ends, as with `path == path . path`, or left recursion under `--strategy prolog`.
 
 What programs mean, and why the translation to ordinary clauses is right, is set
 out in a draft paper in [`docs/paper`](docs/paper/README.md).

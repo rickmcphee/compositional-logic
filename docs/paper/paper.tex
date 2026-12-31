@@ -631,8 +631,9 @@ Haskell. Our laws are about truth only, but for combinators that are themselves
 relations in the language.
 
 \paragraph{Future work.}
-Many natural relational programs do not end, such as paths in a graph with a
-cycle. Tabling would help, and an account of it could start from the translation,
+Many natural relational programs do not end when every proof is looked for, such as
+paths in a graph with a cycle. Dropping repeated queries ends some of them. Tabling
+would end more, and an account of it could start from the translation,
 since a table needs to know when two goals are the same. The laws of
 Section~\ref{sec:denotations} could also justify optimisations. We proved nothing
 here about the analysis behind \code{prioritized}.
