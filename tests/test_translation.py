@@ -1,12 +1,42 @@
 """Programs mean the same as their translation to clauses over one predicate."""
 
+from collections import Counter
+
 import pytest
 from analysis_support import load_text
+from test_programs import PROGRAMS, blocks
 from translation import EXTRA, TargetSearch, TooManyArguments, holds, outcome, translate
 
-from logic.engine import Database, Search
+from logic.engine import Database, LimitExceeded, Search
+from logic.loader import load
 from logic.parser import parse_program, parse_query
 from logic.printer import show
+
+# Queries that do not finish within SOURCE_LIMIT resolutions.  Nothing is
+# checked about them here, and the paper says how many there are.
+OVER_LIMIT = {
+    ("graph", "path a = Y"),
+    ("graph", "path d a"),
+    ("graph", "reaches a = Y"),
+    ("graph", "reaches a d"),
+    ("lup", "lupseq [1,2,3] = S"),
+    ("lup", "lupseq [2,1,3] = S"),
+    ("lup", "lupseq [4,5,2,3,5,6,2,7] = S"),
+    ("parser", 'expr "2+(4-1)*3" V []'),
+    ("parser", 'expr "7" V []'),
+    ("parser", 'expr X (add (num "2") (num "3")) []'),
+    ("prelude", "succ* 0 = N"),
+    ("prelude", "succ* X = 2"),
+    ("prelude", "succ+ 1 3"),
+    ("ruby", "rev [1,2,3] = Y"),
+    ("ruby", "rubysort [2,3,1] = B"),
+    ("sorting", "msort [4,2,5,1,3] = Y"),
+    ("sorting", "qsort X = [1,2,3]"),
+    ("sorting", "qsort [4,2,5,1,3] = Y"),
+    ("trees", "frontier T = [1,2,3]"),
+}
+SOURCE_LIMIT = 1000
+TARGET_LIMIT = 300_000  # each goal tries every clause, as they share a predicate
 
 
 def translated(program):
@@ -61,3 +91,32 @@ def test_more_extra_arguments_than_there_are_clauses_for_is_an_error(extra, fits
     else:
         with pytest.raises(TooManyArguments):
             outcome(search)
+
+
+def queries():
+    """Each distinct query of each .test file, as (program's name, query)."""
+    found = {
+        (path.stem, query.removeprefix("?-").strip())
+        for path in PROGRAMS.glob("*/*.test")
+        for _, query, *_ in blocks(path)
+    }
+    return sorted(found)
+
+
+def counted(search):
+    """The outcome with answers in any order, but each as often as it is found."""
+    answers, end = outcome(search)
+    return Counter(tuple(answer.items()) for answer in answers), end
+
+
+@pytest.mark.parametrize("name, query", queries())
+def test_programs_mean_the_same_as_their_translations(name, query):
+    path = PROGRAMS / name / f"{name}.clp"
+    database, goals = load([path] if path.exists() else []), parse_query(query)
+    try:
+        expected = counted(Search(database, goals, "fair", "breadth", SOURCE_LIMIT))
+    except LimitExceeded:
+        assert (name, query) in OVER_LIMIT, "too long to compare: shorten it, or list it"
+        return
+    assert (name, query) not in OVER_LIMIT, "this now finishes: take it off the list"
+    assert counted(TargetSearch(database, goals, TARGET_LIMIT)) == expected
