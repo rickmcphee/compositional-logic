@@ -44,7 +44,7 @@
 - Produces, in `tests/translation.py`:
   - `EXTRA = 4`: the largest number of extra arguments given to a definition.
   - `holds(goal: Term) -> Term`: `holds` applied to the goal; `not G` becomes `not` applied to `holds(G)`, however many `not`s there are. Use a loop, not recursion.
-  - `translate(database: Database) -> Database`: every clause headed by `holds`, none with `definition=True`. A definition gives `EXTRA + 1` clauses.
+  - `translate(database: Database) -> Database`: every clause headed by `holds`, none with `definition=True`. The first is `holds (not G) if not (holds G)`. A definition gives `EXTRA + 1` clauses.
   - `class TooManyArguments(Exception)`.
   - `class TargetSearch(Search)`: `TargetSearch(source: Database, goals, limit=None)`. Takes the *core* database and goals, translates both, and searches with `strategy="fair", order="breadth"`.
 
@@ -182,7 +182,7 @@ Compare answers without regard to order. Use a target limit of 300,000.
 - [ ] **Step 1: Write sections 2 to 5 with definitions and statements, and no proofs.** They must include:
   - the elaboration of every surface form, including where arithmetic goals go in heads, outputs and `not`;
   - core resolution: definition steps, the delay rule, "stuck", and `not` decided by its own search;
-  - the translation, and the step correspondence for any selection rule that obeys the delay rule;
+  - the translation, with its clause for a `not` that arrives through a variable, and the step correspondence for any selection rule that obeys the delay rule;
   - soundness; completeness for a fair rule unless a branch gets stuck; soundness of negation for the completion, by head symbol and number of arguments;
   - the combinator equations in the least model, for any program that uses the prelude;
   - the types and the definitional condition, and replacement of equals, citing the theorem found in Task 4.

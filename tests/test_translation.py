@@ -7,7 +7,7 @@ from analysis_support import load_text
 from test_programs import PROGRAMS, blocks
 from translation import EXTRA, TargetSearch, TooManyArguments, holds, outcome, translate
 
-from logic.engine import Database, LimitExceeded, Search
+from logic.engine import Database, EngineError, LimitExceeded, Search
 from logic.loader import load
 from logic.parser import parse_program, parse_query
 from logic.printer import show
@@ -40,9 +40,12 @@ TARGET_LIMIT = 300_000  # each goal tries every clause, as they share a predicat
 
 
 def translated(program):
-    """The clauses of the translation of ``program``."""
+    """The clauses of the translation of ``program``, less the one for ``not``."""
     database = translate(Database(parse_program(program)))
-    return [clause for entries in database.predicates.values() for clause, _ in entries]
+    first, *others = [c for entries in database.predicates.values() for c, _ in entries]
+    assert show(first.head) == "holds (not G)"
+    assert [show(goal) for goal in first.body] == ["not (holds G)"]
+    return others
 
 
 def test_a_rule_becomes_one_clause():
@@ -73,12 +76,39 @@ def test_deep_negation_does_not_recurse():
         pytest.param("", "R 1 = 2", ([], "stuck"), id="unbound-predicate"),
         pytest.param("", "neg id X Y", ([], "stuck"), id="unbound-negation"),
         pytest.param("p a\nq X if not (not (p X))", "q a", ([{}], "no"), id="double-negation"),
+        # `not` that only becomes a goal when a variable is bound to it
+        pytest.param(
+            "", "filter not [leq 2 1,leq 1 2] = Y", ([{"Y": "[leq 2 1]"}], "no"), id="filter-not"
+        ),
+        pytest.param("", "test not (leq 2 1) = X", ([{"X": "leq 2 1"}], "no"), id="test-not"),
+        pytest.param("call R == R\np a", "call not (p b)", ([{}], "no"), id="call-not"),
+        pytest.param("on R X if R X\np a", "not (on not (p b))", ([], "no"), id="not-on-not"),
+        pytest.param("call R == R\np a", "call not (p X)", ([], "stuck"), id="call-not-unbound"),
+        pytest.param("p a\np a", "p X", ([{"X": "a"}, {"X": "a"}], "no"), id="repeated-answer"),
     ],
 )
 def test_both_programs_answer_alike(program, query, expected):
     database, goals = load_text(program, prelude=True), parse_query(query)
     assert outcome(Search(database, goals, "fair", "breadth", limit=1000)) == expected
     assert outcome(TargetSearch(database, goals, limit=100_000)) == expected
+
+
+@pytest.mark.parametrize("query", ["not", "not p a", "neg not (p a) a", "not X, X = p"])
+def test_not_takes_one_goal_in_both_programs(query):
+    database, goals = load_text("p a", prelude=True), parse_query(query)
+    ends = []
+    for search in (Search(database, goals, "fair", "breadth", 1000), TargetSearch(database, goals)):
+        try:
+            ends.append(outcome(search))
+        except EngineError as error:
+            ends.append(str(error))
+    assert ends[0] == ends[1]
+
+
+def test_the_shortest_definition_sets_how_many_arguments_are_extra():
+    database = load_text("f == g\nf A B == h A\ng 1 2 3 4 5", prelude=False)
+    with pytest.raises(TooManyArguments):
+        outcome(TargetSearch(database, parse_query("f 1 2 3 4 5")))
 
 
 @pytest.mark.parametrize("extra, fits", [(EXTRA, True), (EXTRA + 1, False)])
@@ -101,6 +131,10 @@ def queries():
         for _, query, *_ in blocks(path)
     }
     return sorted(found)
+
+
+def test_the_queries_listed_as_over_the_limit_exist():
+    assert set(queries()) >= OVER_LIMIT
 
 
 def counted(search):

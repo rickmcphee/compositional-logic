@@ -4,9 +4,13 @@ A rule ``H if G`` becomes ``holds H if holds G``.  A definition ``H == B`` takes
 any number of further arguments, so it stands for a clause
 ``holds (H X1 ... Xn) if holds (B X1 ... Xn)`` for each n; here n stops at
 ``EXTRA``, and a search that would need more raises ``TooManyArguments``.
+
+A ``not G`` that is written as a goal becomes ``not (holds G)``.  One more clause,
+``holds (not G) if not (holds G)``, is for a ``not`` that becomes a goal only when
+a variable is bound to it, as in ``filter not``.
 """
 
-from logic.engine import NOT, Database, Search
+from logic.engine import NOT, Database, EngineError, Search
 from logic.parser import Clause
 from logic.printer import show
 from logic.terms import App, Const, Var, app, spine, substitute, variables
@@ -31,7 +35,8 @@ def holds(goal):
 
 
 def translate(database):
-    clauses = []
+    goal = Var("G")
+    clauses = [Clause(App(HOLDS, App(NOT, goal)), (holds(App(NOT, goal)),))]
     for entries in database.predicates.values():
         for clause, _ in entries:
             for n in range(EXTRA + 1 if clause.definition else 1):
@@ -65,8 +70,10 @@ class TargetSearch(Search):
                     return index, False
                 continue
             predicate, args = spine(goal.arg)
-            if isinstance(predicate, Var):
+            if isinstance(predicate, Var) or (predicate == NOT and not goal.ground):
                 continue
+            if predicate == NOT and len(args) != 1:
+                raise EngineError("`not` takes exactly one goal")
             if len(args) - self.arity.get(predicate.name, len(args)) > EXTRA:
                 raise TooManyArguments(show(goal.arg))
             return index, False

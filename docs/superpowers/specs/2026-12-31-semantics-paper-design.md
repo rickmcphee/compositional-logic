@@ -17,8 +17,8 @@ It comes before tabling, so that tabling has a semantics to be proved against.
 
 - A workshop paper: about 8 pages without references, theorems first.
 - Hand proofs complete enough for a referee to check.
-- The translation in the paper, run as code by the test suite against every
-  program here.
+- The translation in the paper, run as code by the test suite against the
+  programs here, on every query short enough to compare.
 - Honest statements: where the engine departs from the ideal, the paper says so.
 
 ## Non-goals
@@ -62,7 +62,12 @@ The translation from core to target:
 H if G1, ..., Gn    becomes    holds(H) :- holds(G1), ..., holds(Gn)
 H == B              becomes    holds(H X1 ... Xn) :- holds(B X1 ... Xn),  n = 0, 1, 2, ...
 not G  in a body    becomes    not holds(G)
+and once, for all programs:    holds(not G) :- not holds(G)
 ```
+
+The last clause is for a `not` that becomes a goal only when a variable is bound
+to it, as in `filter not`. `not` takes exactly one goal; anything else is an
+error in both programs, and outside the theorems.
 
 The core semantics is defined on its own, not by the translation. Otherwise the
 correctness theorem would say nothing.
@@ -76,7 +81,9 @@ parser puts the new goals affects the search and not the answers.
 
 **2. Correctness (core to target).** Each core resolution step, with a given
 selected goal and clause, corresponds to exactly one target step, with the same
-unifier up to renaming, and conversely for any goal the core may select. A goal
+unifier up to renaming, and conversely for any goal the core may select. The
+one exception is a `not` that arrived through a variable, which takes a second
+target step, by the clause for `not`. A goal
 with a bound head has a fixed number of arguments, so at most one clause of each
 family fits it. From this and classical results, for programs without negation:
 
@@ -87,7 +94,8 @@ family fits it. From this and classical results, for programs without negation:
 
 **3. Negation.** Answers using negation as failure are sound for the completion
 of the program, stated for each head symbol and number of arguments, which keeps
-each definition finite. No completeness is claimed.
+each definition finite. For `not` it says that `holds(not G)` is the negation of
+`holds(G)`. No completeness is claimed.
 
 **4. Algebra.** In the least model, for programs without negation:
 
@@ -152,7 +160,10 @@ that take any number of further arguments. The reading decides whether to claim 
   need more must fail the test, not pass unnoticed.
 - Queries over a resolution limit are compared on nothing, and the paper reports
   how many. A scratch version agreed on all 85 queries that finished within 1000
-  resolutions; 19 did not finish.
+  resolutions; 19 did not finish. These include every query of `graph` and three
+  of the four of `lup`, which the paper must say.
+- Both programs share the parser and the engine, so the check is evidence for
+  part 2 only: not for the elaboration, nor for unification.
 - Every example in the paper that states an answer is also a test.
 - It should add no more than about 20 seconds to the test run.
 
