@@ -13,7 +13,6 @@
 \newtheorem{example}{Example}
 \theoremstyle{remark}
 \newtheorem*{remark}{Remark}
-\newtheorem*{route}{How it will be proved}
 
 \newcommand{\code}[1]{\text{\upshape\ttfamily\frenchspacing #1}}
 \newcommand{\holds}{\mathsf{holds}}
@@ -29,16 +28,68 @@
 
 \title{A Curried Relational Language\\ and its Translation to Clauses}
 \author{Richard McPhee}
-\date{Draft for review: definitions and statements only}
+\date{Draft, December 2026}
 
 \begin{document}
 \maketitle
 
+\begin{abstract}
 \noindent
-This draft holds Sections 2 to 5 without proofs. After each statement a note
-says how it will be proved. The notes will not be in the paper.
+We give a semantics to a small relational language. Its terms are curried, so
+relations are built from relations by composition, converse and union, and a
+definition \code{f == g} applies to any number of further arguments. A goal whose
+predicate is unknown waits, and a query left with only such goals is ``stuck''.
+We translate programs to ordinary clauses over one predicate, and prove that each
+step of a search in one matches a step in the other. It follows that stuck
+branches cover exactly the answers that a search may miss, whatever the order of
+goals. Negation as failure is sound for the completion of the translated program.
+In the least model the combinators denote the usual operations on relations, and
+under a published condition, which the positive part of our library meets, equal
+relations can replace each other. We test the translation against an
+implementation.
+\end{abstract}
 
-\setcounter{section}{1}
+\section{Introduction}
+
+In a relational language one can write a program much as one would specify it.
+Here is a family, with \code{parent ann bob} for ``ann is a parent of bob'':
+\begin{quote}
+\code{distinct == neg id}\\
+\code{sibling == parent . \~{}parent \&\& distinct}
+\end{quote}
+A sibling is a child of one's parent, other than oneself. The dot is composition,
+right side first, the tilde is converse, and \code{\&\&} is intersection. If
+\code{bob} and \code{cat} are the only children of \code{ann}, the query
+\code{sibling bob = Y} has the one answer $Y = \code{cat}$. In the same style,
+\begin{quote}
+\code{shorter == \~{}length . leq . length}\\
+\code{longer == \~{}shorter}\\
+\code{lupseq == minimum longer (ordered . subseq)}
+\end{quote}
+relates a list to its longest subsequences in order. The query
+\code{lupseq [2,1] = S} has two answers, \code{[2]} and \code{[1]}.
+
+The language is a revival of the one in the author's thesis \cite{mcphee00}, whose
+theory is for programs without negation. Definitions with \code{==} and notation
+for arithmetic are new. This paper says what such programs mean, by translating them to the clauses of
+ordinary logic programming. The idea of the translation is not new. It is the
+encoding of HiLog \cite{chen93}, in which a goal $t$ becomes the atom
+$\holds(t)$. What we add is an account of how programs run:
+\begin{itemize}
+\item a translation of the whole language, with arithmetic
+  (Theorem~\ref{thm:elaboration}), definitions that take any number of further
+  arguments, and $\cnot$ used as a value (Section~\ref{sec:translation});
+\item a proof that steps in the two languages match, when goals with an unknown
+  predicate wait (Theorem~\ref{thm:steps}). So the order of goals does not affect
+  the answers (Theorem~\ref{thm:independence}), and any answer that is missed is
+  covered by a stuck branch (Theorem~\ref{thm:positive});
+\item soundness of negation as failure (Theorem~\ref{thm:negation});
+\item the meaning of the combinators as operations on relations
+  (Theorem~\ref{thm:combinators}), and a use of known results to say when equal
+  relations can replace each other (Theorem~\ref{thm:replacement}).
+\end{itemize}
+Proofs are in the appendix.
+
 \section{The surface language}
 % sugar.py, grammar.lark, parser.py
 
@@ -143,15 +194,10 @@ Let $D_P(I)$ be all the terms that the clauses of $P$ give.
 $D_P(I) = D_{\elab{P}}(I)$ for every program $P$ and interpretation $I$.
 \end{theorem}
 
-So where the elaboration puts its goals affects the search and not what is true.
+The proof is in Appendix~\ref{app:elaboration}. So where the elaboration puts its
+goals affects the search and not what is true.
 This holds with negation too, because the direct reading of
 $\cnot\;e$ asks for a value of $e$ first.
-
-\begin{route}
-For each ground $\theta$, $\val{I}{e\theta}$ is the set of $t\theta'$ where
-$\theta'$ extends $\theta$ to the new variables and makes $\Gamma$ true. By
-induction on $e$.
-\end{route}
 
 \begin{example}[Arithmetic inside \code{not}]
 % tests/test_paper.py: NO_VALUE
@@ -244,16 +290,11 @@ Let $P$ and $Q$ be positive, and take any two selection rules.
 \end{enumerate}
 \end{theorem}
 
-So a search that visits every node of the tree at some point, as breadth-first
+The proof moves steps past each other (Appendix~\ref{app:trees}). So a search that
+visits every node of the tree at some point, as breadth-first
 search does, finds the same answers the same number of times whatever the
 selection rule. The rule can only change whether the search ends. Part 2 without
 waiting is in \cite{mcphee00}, which reports that Janot found it independently.
-
-\begin{route}
-A goal that is ready stays ready, so it is selected on every branch that ends in
-a success or a stuck leaf. A switching lemma then moves its step to the front.
-Part 2 is by K\"onig's lemma, as in the thesis.
-\end{route}
 
 \begin{proposition}\label{prop:prioritized}
 Suppose that, on every branch of a positive query under \code{prioritized}, each
@@ -262,8 +303,8 @@ goal selected by the analysis has finitely many descendants. Then
 \end{proposition}
 
 The supposition is what the analysis is meant to ensure. We do not prove it. By
-Theorem~\ref{thm:independence}(1), a mistake in the analysis could stop a search
-from ending, but could not lose or add an answer.
+Theorem~\ref{thm:independence}(1), a mistake in the analysis could stop a
+breadth-first search from ending, but could not lose or add an answer.
 
 \begin{proposition}[Unrelated clauses]\label{prop:unrelated}
 Let $P'$ be $P$ with more clauses, whose heads start with constants that do not
@@ -278,12 +319,7 @@ when the facts \code{q r} and \code{r q} are added. In HiLog, adding them makes
 \code{p} true \cite[Ex.~5.1]{ross94}.
 \end{example}
 
-\begin{route}
-By induction on the tree: every constant in a node occurs in $P$ or $Q$, and only
-goals headed by a constant are selected.
-\end{route}
-
-\section{The translation}
+\section{The translation}\label{sec:translation}
 % tests/translation.py
 
 The target language is ordinary logic programming. Its terms are built from
@@ -315,7 +351,9 @@ In the target a literal $\holds(t)$ is ready when the goal $t$ is, and
 $\neg\holds(t)$ is ready when $t$ is ground. Otherwise it waits. Without such a
 rule the goal $\holds(X)$ would match every clause. A literal stands for one
 goal: $\holds(t)$ for $t$, and $\neg\holds(t)$ for $\cnot\;t$. A target query
-stands for the core query of its literals' goals.
+stands for the core query of its literals' goals. Trees are as in
+Definition~\ref{tree}, where $\neg\holds(t)$ is settled by the tree of
+$\holds(t)$.
 
 \begin{theorem}[Steps correspond]\label{thm:steps}
 Let the target query $\Delta$ stand for the core query $\Gamma$, and let the
@@ -332,17 +370,16 @@ ready literal $L$ of $\Delta$ stand for the goal $A$ of $\Gamma$.
 \end{theorem}
 
 \begin{corollary}\label{cor:trees}
-Under selection rules that pick corresponding literals, a query and its
-translation have the same answers, the same number of times, and the same
-outcome.
+Let the target's selection rule pick the literal that stands for the goal that the
+core's rule picks and, after a step of kind 2, the literal that the step left.
+Then a query and its translation have the same answers, the same number of times.
+If one tree is finite with no open leaf, so is the other, with the same outcome.
 \end{corollary}
 
-\begin{route}
-A clause for $H \Def B$ with $k$ arguments in $H$ and $n$ more unifies with a
-goal of $m$ arguments only if $k+n=m$, as otherwise a constant would have to
-equal an application. So one clause of each family can apply, though the family
-is infinite.
-\end{route}
+The point of the proof (Appendix~\ref{app:steps}) is that a clause for $H \Def B$
+with $k$ arguments in $H$ and $n$ more can match a goal of $m$ arguments only if
+$k+n=m$. So at most one clause of each family applies, though the family is
+infinite.
 
 \begin{remark}
 A finite translation is possible, with a predicate that rewrites a goal by a
@@ -379,16 +416,11 @@ the outcome is \emph{no} and there are no answers, no instance of $Q$ is a
 consequence of $\tr{P}$.
 \end{corollary}
 
+The classical theorems \cite[Thms~3.2 and~3.21]{apt90} give part 1, and part 2
+when no goal ever waits. Appendix~\ref{app:positive} proves part 2 directly.
 So ``stuck'' is exact about what may be missing: a correct answer that is not
 found is covered by some stuck leaf. If $P$ defines $\mathsf{succ}$, the query \code{R 1 = 2}
 is one stuck leaf, which covers the correct answer $R = \mathsf{succ}$.
-
-\begin{route}
-Soundness is classical \cite[Thm~3.2]{apt90}. Completeness for any selection
-rule is too \cite[Thm~3.21]{apt90}, but for rules that never wait and for finite
-programs, so we prove part 2 directly, by induction on the size of a proof of
-$Q\sigma$.
-\end{route}
 
 \subsection{Negation}\label{sec:negation}
 
@@ -421,13 +453,9 @@ For any program $P$, query $Q$ and selection rule:
 \end{enumerate}
 \end{theorem}
 
-We claim no completeness for programs with negation.
-
-\begin{route}
-As for \cite[Thm~4.16]{apt94}, by induction on how the tree is settled, using
-Theorem~\ref{thm:steps}. The published theorem is for finite programs, so it
-cannot simply be cited.
-\end{route}
+This is as in \cite[Thm~4.16]{apt94}, but for our infinite programs and waiting
+goals (Appendix~\ref{app:negation}). We claim no completeness for programs with
+negation.
 
 \section{Relations as denotations}\label{sec:denotations}
 % builtin.clp, prelude.clp
@@ -471,7 +499,7 @@ If $f \Def B$ is the only clause for $f$, and $B$ is ground, then
 $\sem{f} = \sem{B}$.
 \end{theorem}
 
-No types are needed here. The laws of relations follow, such as
+No types are needed here (Appendix~\ref{app:combinators}). The laws of relations follow, such as
 $\sem{\code{\~{}(r . s)}} = \sem{\code{\~{}s . \~{}r}}$ and
 $\sem{\code{(p | q) . (r | s)}} = \sem{\code{(p . r) | (q . s)}}$. Each says that
 two relations have the same pairs. It does not yet say that one can replace the
@@ -493,7 +521,7 @@ arguments, relations and constructors are
    \sigma ::= \iota \mid \iota \to \sigma. \]
 A constructor is always given all its arguments. A \emph{typing} of a program
 gives each symbol a finite set of types. It replaces each clause by copies, with
-one type for each occurrence of a symbol, so that
+a type for each variable and for each occurrence of a symbol, so that
 
 \begin{itemize}
 \item every goal, and both sides of a definition once given their further
@@ -513,20 +541,16 @@ only in the body has type $\iota$.
 
 This is Wadge's condition \cite{wadge91}, as given in \cite[\S2.2,
 Def.~5]{charalambidis15}, with patterns allowed for data. The clause for
-\code{kind} fails it. The positive part of the prelude meets it.
-% scratch inference; to become a test before this sentence is kept
+\code{kind} fails it. The positive parts of our library and example programs meet
+it.
+% tests/test_definitional.py
 
 \begin{lemma}[Types do not change what is true]\label{lem:typed}
 Let $P$ have a definitional typing, and let $t$ be a ground term of type $o$ in
 it. Then $t \in \M$ exactly when $t$ is in the least model of the typed program,
-whose variables range only over terms of their own type.
+whose variables range only over terms of their own type. We assume that there is
+at least one data constant.
 \end{lemma}
-
-\begin{route}
-In a proof of $t$, a variable of type $\iota$ may stand for an ill-typed term.
-Replace each such term by one data constant. Patterns still match, as they
-only take apart data.
-\end{route}
 
 \begin{theorem}[Replacement]\label{thm:replacement}
 Let $P$ be positive with a definitional typing. Let $r$ and $r'$ be ground terms
@@ -536,17 +560,449 @@ $\iota$. Then for every typed ground term $C[r]$ of type $o$,
 \[ C[r] \in \M \quad\text{exactly when}\quad C[r'] \in \M. \]
 \end{theorem}
 
+This applies published results \cite[Thms~1 and~4]{charalambidis15}, the first due
+to Wadge, to our untyped model by way of Lemma~\ref{lem:typed}
+(Appendix~\ref{app:replacement}).
 So the laws that follow from Theorem~\ref{thm:combinators} can be used inside any
 typed term. They preserve what is true. They need not preserve how often an
 answer is found, whether the search ends, or whether it gets stuck.
 
-\begin{route}
-This applies published results. By \cite[Thm~1]{charalambidis15}, due to Wadge,
-$P$ has a least model in which the meaning of a term depends only on the meanings
-of its parts. By \cite[Thm~4]{charalambidis15} it has the same true ground atoms
-as the typed least model, and Lemma~\ref{lem:typed} relates that to $\M$.
-\end{route}
+\section{Testing the translation}
+% tests/test_translation.py, tests/test_paper.py, tests/test_definitional.py
+
+The implementation, in Python, comes with a library, the \emph{prelude}, and a
+set of example programs with test queries. We wrote the translation of
+Definition~\ref{translation} as a program. The test suite runs each query on the
+program and on its translation, under \code{fair} with breadth-first search, and
+compares the answers, how often each is found, and the outcome. Each definition is
+cut off at four further arguments, and a query that would need more is an error.
+
+There are 104 distinct queries. The 85 that end within 1000 steps agree. The other
+19 are not compared. They include every query of one program, on paths in a graph,
+and three of the four for \code{lupseq}.
+
+A test is not a proof, and this one has limits. Both runs use the same parser,
+unification and search, so it says nothing about those, or about
+Theorem~\ref{thm:elaboration}. Two further tests check that every answer stated in
+this paper is what the implementation gives, and that the library and programs
+meet the conditions of Definition~\ref{definitional}.
+
+\section{Related and future work}
+
+\paragraph{Encodings.}
+HiLog \cite{chen93} has higher-order syntax with a first-order semantics. Its
+encoding preserves truth, and its resolution is complete, but that theorem is not
+about selection rules, waiting or finite failure. HiLog terms are not curried, and
+nothing there corresponds to a definition with any number of further arguments. Ross
+\cite{ross94} gives HiLog declarative semantics for negation, and shows how
+unrelated clauses can change what is true. The thesis \cite{mcphee00} matches
+curried programs with Prolog programs that use \code{call}, step by step, without
+negation or waiting.
+
+\paragraph{Extensional semantics.}
+Another line of work gives typed higher-order programs a semantics in which
+predicates denote relations. Bezem \cite{bezem99} finds conditions under which the
+least model respects equality of relations, and \cite{charalambidis15} compares
+that approach with Wadge's. We use its results. In \cite{charalambidis13} an
+unknown predicate is not left to wait but enumerated, with a completeness theorem.
+With constructive negation \cite{charalambidis14}, floundering is avoided and not
+reported. We know of no other account of a fair rule for higher-order programs
+in which goals wait for their predicate.
+
+\paragraph{Algebra.}
+Seres, Spivey and Hoare \cite{seres99} give laws for conjunction and disjunction
+that hold under several search strategies. Seres and Spivey \cite{seres01}
+transform programs by laws of folds, with the higher-order parts written in
+Haskell. Our laws are about truth only, but for combinators that are themselves
+relations in the language.
+
+\paragraph{Future work.}
+Many natural relational programs do not end, such as paths in a graph with a
+cycle. Tabling would help, and an account of it could start from the translation,
+since a table needs to know when two goals are the same. The laws of
+Section~\ref{sec:denotations} could also justify optimisations. We proved nothing
+here about the analysis behind \code{prioritized}.
 
 \bibliographystyle{plain}
 \bibliography{references}
+
+\appendix
+\section{Proofs}
+
+\subsection{Elaboration (Theorem~\ref{thm:elaboration})}\label{app:elaboration}
+
+\begin{lemma}\label{lem:values}
+Let $\elab{e}=(t,\Gamma)$, let $\theta$ be a ground substitution for the variables
+of $e$, and let $I$ be an interpretation. Then $\val{I}{e\theta}$ is the set of
+all $t\theta'$ where $\theta'$ extends $\theta$ to the new variables and
+$I\models g\theta'$ for each $g$ in $\Gamma$.
+\end{lemma}
+\begin{proof}
+By induction on $e$. For a variable or a constant, $\Gamma$ is empty and
+$t\theta=e\theta$ is a term, whose only value is itself. For $e_1\,e_2$, the new
+variables of $e_1$ and $e_2$ are different, so $\theta'$ is any pair of
+extensions, one for each. The result follows from the induction hypothesis. For
+$e_1\oplus e_2$, an extension also chooses a value $v$ for $V$. By the induction
+hypothesis, the goals $\Gamma_1\Gamma_2$ hold just when $t_i\theta'\in
+\val{I}{e_i\theta}$, up to the choice of new variables. The last goal holds when
+$\oplus\,(t_1,t_2)\theta'\,v\in I$, as its head is not $\cnot$. This is the
+definition of $\val{I}{(e_1\oplus e_2)\theta}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:elaboration}]
+Definitions have no arithmetic and are the same in both programs. Take a rule
+$H = O \If G_1,\dots,G_n$. Comparisons and equations are notation, so each $G_i$
+is an expression. Its new variables, and those of $H$ and $O$, are all
+different. By the lemma, $D_P(I)$ has the terms $(t_H\,t_O)\theta'$, where
+$\theta'$ extends a ground substitution $\theta$ of the rule's variables, makes
+the goals $\Gamma_H$, $\Gamma_O$ and those of each $G_i$ true, and makes the term
+of each $G_i$ true. Those are the goals of the elaborated rule, whose order does
+not matter. So these are the terms that the elaborated rule gives.
+\end{proof}
+
+\subsection{Steps (Theorem~\ref{thm:steps})}\label{app:steps}
+
+\begin{lemma}\label{lem:family}
+Let $A = c\,a_1\cdots a_m$ and let $H\Def B$ be a definition with new variables and
+$H=d\,h_1\cdots h_k$. For $n\ge 0$, $A$ unifies with $H\,X_1\cdots X_n$ just when
+$k+n=m$ and the definition applies to $A$. The query that results from replacing
+$A$ by $B\,X_1\cdots X_n$, and applying the unifier, is then the one of
+Definition~\ref{step}, up to renaming.
+\end{lemma}
+\begin{proof}
+Compare the two terms from the outside in. Each is a constant applied to
+arguments. If the numbers of arguments differ, then after the last arguments are
+removed in pairs a constant faces an application, and there is no unifier. If
+$k+n=m$, the terms unify just when $c\,a_1\cdots a_k$ unifies with $H$ while
+$X_i = a_{k+i}$. The $X_i$ are new and occur once in the head, so a most general
+unifier is $\theta$, one of the first pair, together with
+$X_i\mapsto a_{k+i}\theta$. It takes $B\,X_1\cdots X_n$ to
+$(B\,a_{k+1}\cdots a_m)\theta$.
+\end{proof}
+
+So a core step is a step of ordinary resolution with one of the clauses
+\begin{equation}\label{family}
+  H \If G_1,\dots,G_n \qquad\text{or}\qquad
+  H\,X_1\cdots X_n \If B\,X_1\cdots X_n \quad (n\ge0),
+\end{equation}
+and at most one clause applies for each definition. From here on we use this form.
+A program with $j$ clauses gives a node at most $j$ children.
+
+\begin{proof}[Proof of Theorem~\ref{thm:steps}]
+(1) The clauses of $\tr{P}$ other than the one for $\cnot$ are the clauses
+(\ref{family}) inside $\holds$, so the same ones apply with the same unifiers. The
+clause for $\cnot$ does not apply, because $\cnot\;X$ and $c\,a_1\cdots a_m$ do not
+unify when $c\neq\cnot$. Let $\theta$ be the unifier and $G$ a goal of the body. If
+$G=\cnot\;g$ then $\tr{G}\theta=\neg\holds(g\theta)$, which stands for $G\theta$.
+Otherwise $\tr{G}\theta=\holds(G\theta)$, which stands for $G\theta$, even if
+$\theta$ has made its head $\cnot$.
+
+(2) No clause head of $P$ starts with $\cnot$, so only the clause for $\cnot$
+applies, with the unifier $X\mapsto t$. Both $\holds(\cnot\;t)$ and
+$\neg\holds(t)$ stand for $\cnot\;t$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:trees}]
+The two trees differ only in steps of kind 2, which bind nothing and are each
+followed by the step that settles $\neg\holds(t)$. There is at most one for each
+core step, so finite branches match finite ones. By induction on how the trees of
+negated goals are settled (Definition~\ref{tree}), the node with $\neg\holds(t)$
+has the same status as the core node with $\cnot\;t$.
+\end{proof}
+
+\subsection{Trees (Section 3)}\label{app:trees}
+
+Here programs are positive, until the proof of Proposition~\ref{prop:unrelated}. A
+\emph{derivation} is a sequence of steps, each on some ready goal and with some
+clause from (\ref{family}). An \emph{occurrence} of a goal keeps its identity when
+later steps bind its variables.
+
+\begin{lemma}[Switching]\label{lem:switch}
+Let $A$ and $B$ be occurrences of ready goals in $\Gamma$. Suppose a step on $A$
+with clause $C$ and then one on $B$ with clause $D$ give $\Gamma'$. Then a step on
+$B$ with $D$ and then one on $A$ with $C$ are possible, and give $\Gamma'$ up to
+renaming. The composed unifiers agree up to renaming.
+\end{lemma}
+\begin{proof}
+Both goals stay ready when bound. Let $H_C$ and $H_D$ be the heads, with different
+new variables. The first two steps find a most general unifier $\theta$ of
+$A = H_C$, and then one of $B\theta = H_D$, which is $(B=H_D)\theta$. Together that
+is a most general unifier of the two equations. The other order also finds one,
+and most general unifiers agree up to renaming. In both orders the result is the
+other goals of $\Gamma$ and the two bodies, under that unifier.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:independence}]
+(1) Let $S$ and $S'$ be the rules. For a derivation, record which clause was used
+on each occurrence. An occurrence is named by its place in the query, or by the
+occurrence whose step introduced it and its place in that clause's body. Call this
+the \emph{record}. Switching two steps does not change it.
+
+We claim that for each derivation of length $n$ from $\Gamma$ that ends in a query
+with no ready goal, the tree of $\Gamma$ under $S'$ has a branch with the same
+record that ends in the same query, up to renaming, with the same composed
+unifier. We use induction on $n$, for all $\Gamma$ and $S'$. If $n=0$ then $\Gamma$
+has no ready goal and is itself the leaf. If $n>0$ then $\Gamma$ has a ready goal,
+and $S'$ picks one, $A$. It stays ready until it is selected, and the last query
+has no ready goal, so the derivation selects $A$ at some step. By
+Lemma~\ref{lem:switch}, applied to it and the step before, repeatedly, there is a
+derivation with the same record and result that selects $A$ first. Its first step
+leads to a child of $\Gamma$ in the tree of $S'$. The rest has length $n-1$, and
+the induction hypothesis applies to it and to the rest of $S'$.
+
+This branch is the only one of $S'$ with that record: the rule fixes the
+occurrence selected at each node, and the record fixes the clause. So sending a
+branch of $S$ to the branch of $S'$ with the same record is one-to-one, and the
+same map from $S'$ to $S$ is its inverse. Leaves with no ready goal are exactly
+the success and stuck leaves.
+
+(2) Let $T$ be a finite tree of $\Gamma$ under some rule. We show by induction on
+the size of $T$ that $\Gamma$ has no infinite derivation in which every ready goal
+is selected at some point. If it had one, $\Gamma$ would have a ready goal. Let $A$
+be the one selected at the root of $T$. The derivation selects $A$ at some step,
+with some clause $C$. Switch that step to the front. By the lemma $C$ applies to $A$
+in $\Gamma$, so $T$ has a child for it, with a smaller tree. After the step that
+selected $A$ the old and new derivations are the same up to renaming. So the new
+one is infinite, and every ready goal in it is still selected at some point. Its
+part after the first step contradicts the induction hypothesis for the child.
+
+If the tree of a fair rule were infinite, it would have an infinite branch by
+K\"onig's lemma, as each node has finitely many children. In that branch every
+ready goal is selected.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:prioritized}]
+Suppose that on an infinite branch a goal $A$ is ready from some node $N$ on and is
+never selected. Call a step \emph{preferred} if the analysis chose its goal. A step
+that is not preferred selects the first ready goal, so while $A$ waits its turn
+that goal is ahead of $A$. Its new goals go last, behind $A$. The new goals of a
+preferred step go first. So a goal ahead of $A$ after $N$ was either ahead at $N$,
+or is a descendant of a goal of a preferred step made after $N$.
+
+Consider the goals selected after $N$ that are not descendants of a goal of an
+earlier preferred step made after $N$. Those selected by steps that are not
+preferred were ahead of $A$ at $N$, so there are finitely many. Those selected by
+preferred steps were either in the query at $N$, or were introduced after $N$. In
+the second case the step that introduced them selected a goal of the first kind, as
+otherwise they would be descendants of a preferred goal. So there are finitely many
+of these too. Every other goal selected after $N$ is a descendant of one of these
+preferred goals, and by supposition each has finitely many. So finitely many steps
+are made after $N$, and the branch is not infinite.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:unrelated}]
+Every constant in a node of the tree in $P$ occurs in $P$ or $Q$, because a step
+adds only a clause's body and a unifier built from terms already there. So the
+head of the selected goal is $\cnot$, or a constant that heads none of the added
+clauses, and the same clauses apply in $P'$. When it is $\cnot$, the same holds of
+the tree of the negated goal, by induction on how it is settled. So each node has
+the same status and the same children in both trees.
+\end{proof}
+
+\subsection{Positive programs (Theorem~\ref{thm:positive})}\label{app:positive}
+
+Truth in the least model of $\tr{P}$ is the same as being a consequence of it, and
+that model is the least fixed point of its immediate consequence operator, reached
+in $\omega$ steps \cite[Thm~3.13]{apt90}. The proof needs only that each clause has
+a finite body, so it holds for our infinite programs. Hence each true ground atom
+$\holds(t)$ has a finite proof: a ground instance of a clause with head
+$\holds(t)$, and a proof of each atom in its body. Its size is the number of
+instances used.
+
+\begin{proof}[Proof of Theorem~\ref{thm:positive}]
+(1) By Theorem~\ref{thm:steps}, a branch that ends in success is a refutation by
+ordinary resolution. It uses finitely many clauses of $\tr{P}$, so the classical
+theorem \cite[Thm~3.2]{apt90} applies to the program with just those.
+
+(2) Replace the variables of $Q\sigma$ by different new constants. As $\tr{P}$ does
+not mention them, it is enough to prove the result for the ground substitution
+this gives, and then to put the variables back. The tree does not mention them
+either. So let $\sigma$ be ground, with every goal of $Q\sigma$ true in the least
+model. We use induction on $N$, the total size of proofs of these goals, for all
+queries, substitutions and selection rules.
+
+If $Q$ has no ready goal it is a leaf, either a success or stuck. Take $\theta$ to
+be the identity and $\eta=\sigma$.
+
+Otherwise let $A$ be the selected goal. The proof of $A\sigma$ starts with a ground
+instance of a clause from (\ref{family}), under a substitution $\tau$ of its new
+variables. So $\sigma$ and $\tau$ together unify $A$ with the clause's head, and
+the clause applies. Let $\theta_1$ be the most general unifier used. Then $\sigma$
+and $\tau$ together are $\theta_1\sigma_1$ for some $\sigma_1$, which we may take to
+be ground. The goals of the child, under $\sigma_1$, are the other goals of
+$Q\sigma$ and the body of the ground instance. They have proofs of total size
+$N-1$. By the induction hypothesis the child's tree has a leaf with a substitution
+$\theta_2$, where $\sigma_1=\theta_2\eta$ on the child's variables and $\eta$ makes
+the leaf's goals true. A variable of $Q\theta_1$ that is not in the child is not
+bound later, and we let $\eta$ agree with $\sigma_1$ on it. Then
+$\sigma=\theta_1\theta_2\eta$ on the variables of $Q$, as required.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:nostuck}]
+If no leaf is stuck, the leaf in part 2 is a success. If there is also no answer,
+there is no such leaf, so there is no correct answer.
+\end{proof}
+
+\subsection{Negation (Theorem~\ref{thm:negation})}\label{app:negation}
+
+Fix a three-valued model of $\mathit{comp}(P)$, with truth values $0<\frac12<1$. An
+\emph{assignment} $v$ gives the variables values in it. Negation takes $x$ to
+$1-x$. A conjunction has the least value of its parts, and a disjunction or
+$\exists$ the greatest. Equality is identity, and $\leftrightarrow$ says that two
+values are the same. Write $v(\Gamma)$ for the value of $\tr{\Gamma}$ under $v$. By
+the axiom for $\cnot$, the literals $\holds(\cnot\;t)$ and $\neg\holds(t)$ have the
+same value, so $v(\Gamma\theta)$ is well defined for the goals of $\Gamma\theta$
+however they are written.
+
+We use one fact about Clark's axioms \cite[Cor.~5.22]{apt90}: if an assignment $v$
+makes a finite set of equations true, then they have a most general unifier
+$\theta$ with $v(x)=v(x\theta)$ for every variable $x$. This is about terms, and
+does not depend on the program.
+
+\begin{proof}[Proof of Theorem~\ref{thm:negation}]
+We prove two claims together, by induction on how nodes are settled:
+\begin{itemize}
+\item[(a)] if a node $\Gamma$ has a success below it, with composed unifier
+  $\theta$, then $v(\Gamma\theta)=1$ for every $v$;
+\item[(b)] if the tree below $\Gamma$ is finite with only failures as leaves, then
+  $v(\Gamma)=0$ for every $v$.
+\end{itemize}
+
+\emph{The selected goal is $A=c\,a_1\cdots a_m$ with $c\neq\cnot$.} The clauses
+that can apply to $A$ are those in $C_{c,m}$, by Lemma~\ref{lem:family}.
+
+(a) Let the success be below the child made with a clause $C$ and unifier
+$\theta_1$, and let $\theta_2$ be the composed unifier from there on. By induction
+all goals of the child have value 1 under $\theta_2$, for every $v$. So the goals of
+$\Gamma$ other than $A$ have value 1 under $\theta_1\theta_2$. So does the body of
+$C$, and $A\theta_1\theta_2$ is the head of $C$ under $\theta_1\theta_2$. The
+disjunct for $C$ in the axiom for $c$ and $m$ is then 1, and so $A\theta_1\theta_2$
+has value 1.
+
+(b) Suppose $v(\Gamma)\neq 0$. Then $v(A)\neq 0$, so by the axiom there is a clause
+$C$ in $C_{c,m}$, and values $w$ for its variables, such that the equations between
+the arguments of $A$ and of the head of $C$ are true and the body is not 0. By the
+fact above these equations have a most general unifier $\theta$ under which $v$ and
+$w$ together give every term the same value as before. So $C$ applies, and the
+child it makes does not have value 0 under $v$ and $w$. All leaves below the child
+are failures, so this contradicts the induction hypothesis.
+
+\emph{The selected goal is $\cnot\;t$, with $t$ ground.} If the tree of $t$ has a
+success then $t$ has value 1 by (a), so $\cnot\;t$ and $\Gamma$ have value 0. The
+node is a failure, as (b) needs, and (a) does not arise. If the tree of $t$ is
+finite with only failures, then $t$ has value 0 by (b), so $\cnot\;t$ has value 1.
+Then $\Gamma$ has the same value as its child, and both claims follow from those for
+the child. In the other cases the node is stuck or open, and neither claim
+arises.
+
+An empty query has value 1, as (a) needs. The theorem is the two claims for $Q$.
+\end{proof}
+
+\subsection{Combinators (Theorem~\ref{thm:combinators})}\label{app:combinators}
+
+\begin{proof}
+As $D_P(\M)=\M$, a ground term is in $\M$ just when some clause gives it from $\M$.
+The prelude is closed to new clauses, so the only clauses for these symbols are:
+\begin{quote}
+\code{id X = X} \qquad
+\code{(\~{}R) A = B if R B = A}\\
+\code{(R . S) A = C if S A = B, R B = C}\\
+\code{(R || S) == R} \qquad \code{(R || S) == S}\\
+\code{(R \&\& S) A = B if R A = B, S A = B}\\
+\code{(R | S) (A,C) = (B,D) if R A = B, S C = D}\\
+\code{R* == id || (R* . R)} \qquad \code{R+ == R* . R}\\
+\code{dom R == id \&\& (\~{}R . R)} \qquad \code{ran R == dom (\~{}R)}
+\end{quote}
+The equations for \code{id}, converse, composition, union, intersection and
+\code{|} are read off their clauses. A clause $f\Def B$ with $B$ ground, the only
+one for $f$, gives $f\,a\,b$ just when $B\,a\,b\in\M$, which is the last claim.
+
+For \code{r*}, the clause and the equations so far give
+$\sem{\code{r*}}=\sem{\mathsf{id}}\cup(\sem{r}\,;\sem{\code{r*}})$. So
+$\sem{r}^n\subseteq\sem{\code{r*}}$ for every $n$, by induction on $n$. Conversely,
+let $\pair{a}{b}\in\sem{\code{r*}}$. A proof of it uses $\mathsf{id}$, and then
+$a=b$, or it contains proofs that $\pair{a}{c}\in\sem{r}$ and, smaller than itself,
+that $\pair{c}{b}\in\sem{\code{r*}}$. By induction on its size,
+$\pair{a}{b}\in\sem{r}^n$ for some $n$. Then
+$\sem{\code{r+}}=\sem{r}\,;\sem{\code{r*}}=\bigcup_{n\ge1}\sem{r}^n$.
+
+Finally, $\sem{r}$ followed by its converse relates $a$ to itself just when
+$\pair{a}{b}\in\sem{r}$ for some $b$, which gives \code{dom}, and \code{ran}
+follows.
+\end{proof}
+
+\subsection{Replacement (Lemma~\ref{lem:typed} and
+Theorem~\ref{thm:replacement})}\label{app:replacement}
+
+In a typed program we treat a symbol at two types as two symbols, and write $|t|$
+for a typed term with the types removed. A typed term of type $\iota$ is a
+variable, or a constructor with all its arguments, since a relation applied to
+arguments never has type $\iota$. Fix a typed data constant $d$. For an untyped
+ground term $u$, let
+\[ \delta(f\,u_1\cdots u_n) = f\,\delta(u_1)\cdots\delta(u_n) \]
+if $f$ is a constructor of the typing with $n\ge0$ arguments, and $\delta(u)=d$ for
+any other $u$. For a substitution $\nu$ of untyped ground terms for variables of
+type $\iota$, let $\hat\nu(x)=\delta(\nu(x))$.
+
+\begin{lemma}\label{lem:erase}
+If $p$ is a typed term of type $\iota$, then $\delta(|p|\nu)=p\hat\nu$.
+\end{lemma}
+\begin{proof}
+By induction on $p$, from the form of such terms.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:typed}]
+Let $\M'$ be the least model of the typed program. The types removed from a ground
+instance of a typed clause leave a ground instance of a clause of (\ref{family}). So
+$t\in\M'$ implies $|t|\in\M$, by induction on proofs.
+
+For the converse we prove more. Let $s$ be a typed term of type $o$ whose variables
+all have type $\iota$, and let $\nu$ be as above. \emph{If $|s|\nu\in\M$, then
+$s\hat\nu\in\M'$.} The lemma is the case where $s$ is ground. We use induction on
+the size of the proof of $|s|\nu$.
+
+As $s$ has type $o$ and no variables of relation type, it is
+$c\,s_1\cdots s_m$, where $c$ has a type $\rho_1\to\dots\to\rho_m\to o$. The proof
+of $|s|\nu$ starts with a clause for $c$, under some ground substitution $\mu$. By
+the definition of a typing, that clause has a copy whose head has $c$ at this type.
+Let the head of the copy, with any further arguments, be $c\,p_1\cdots p_m$. Then
+$|p_i|\mu=|s_i|\nu$ for each $i$.
+
+If $\rho_i$ is a relation type then $p_i$ is a variable, different from the other
+arguments of relation type, because the program is definitional. Let $\kappa$ be the
+substitution that takes each such $p_i$ to $s_i$. These are all the variables of
+relation type in the clause, as none occurs only in the body. So for each goal $G$
+of the copy's body, $G\kappa$ has type $o$ and its variables have type $\iota$.
+They are variables of the clause or of $s$, which we take to be different. Let
+$\mu\nu$ be $\mu$ on the first and $\nu$ on the second. Then
+$|G\kappa|\mu\nu=|G|\mu$, which is in $\M$ with a smaller proof. By the induction
+hypothesis, $G\kappa\widehat{\mu\nu}\in\M'$.
+
+These are the body goals of a typed ground instance of the copy, in which a
+variable $x$ of type $\iota$ is $\hat\mu(x)$ and each $p_i$ of relation type is
+$s_i\hat\nu$. Its head is in $\M'$, and it is $s\hat\nu$. For arguments of relation
+type this is clear. For the others, Lemma~\ref{lem:erase} gives
+$p_i\hat\mu=\delta(|p_i|\mu)=\delta(|s_i|\nu)=s_i\hat\nu$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:replacement}]
+The typed program is a program in the sense of \cite[Def.~5]{charalambidis15},
+once a pattern $p$ for data in a head is written as a new variable $V$ with the
+equation $V\approx p$ in the body. That does not change its ground consequences. We
+may assume that each data constant or constructor of $r$, $r'$ and $C$ occurs in
+the program, by adding a clause for a new symbol that mentions it. In the least
+model of \cite[Thm~1]{charalambidis15}, due to Wadge, each expression $E$ has a
+meaning $\sem{E}'$. By \cite[Def.~13]{charalambidis15} the meaning of an
+application is the meaning of the relation applied to that of its argument. By
+\cite[Thm~4]{charalambidis15}, a ground term $E$ of type $o$ has the meaning
+\emph{true} just when it is in the least model of the ground instances, which is
+our $\M'$.
+
+For $r$ of type $\iota\to\dots\to\iota\to o$, $\sem{r}'$ is a function of ground
+data terms, and its value at $\bar{a}$ is the meaning of $r\,\bar{a}$. By
+Lemma~\ref{lem:typed} that is true just when $r\,\bar{a}\in\M$. So the assumption on
+$r$ and $r'$ says that $\sem{r}'=\sem{r'}'$. Then $\sem{C[r]}'=\sem{C[r']}'$, by
+induction on $C$, and the result follows by the same two facts.
+\end{proof}
+
 \end{document}

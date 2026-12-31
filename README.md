@@ -247,6 +247,9 @@ far more expensive (thesis, chapter 6). Queries in the `.test` files that need
 `--strategy prolog` say so. The others are checked under both `prioritized` and
 `fair`.
 
+What programs mean, and why the translation to ordinary clauses is right, is set
+out in a draft paper in [`docs/paper`](docs/paper/README.md).
+
 ### Prioritized resolution
 
 The default, `--strategy prioritized`, is fair resolution, except that the
