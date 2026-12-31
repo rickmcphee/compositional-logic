@@ -6,8 +6,8 @@ any number of further arguments, so it stands for a clause
 ``EXTRA``, and a search that would need more raises ``TooManyArguments``.
 
 A ``not G`` that is written as a goal becomes ``not (holds G)``.  One more clause,
-``holds (not G) if not (holds G)``, is for a ``not`` that becomes a goal only when
-a variable is bound to it, as in ``filter not``.
+``holds (not G) if not (holds G)``, is for any other ``not``: one inside another,
+or one that becomes a goal when a variable is bound to it, as in ``filter not``.
 """
 
 from logic.engine import NOT, Database, EngineError, Search
@@ -25,13 +25,9 @@ class TooManyArguments(Exception):
 
 def holds(goal):
     """``holds G`` for the goal G, and ``not (holds G)`` for ``not G``."""
-    negations = 0
-    while isinstance(goal, App) and goal.fun == NOT:
-        negations, goal = negations + 1, goal.arg
-    goal = App(HOLDS, goal)
-    for _ in range(negations):
-        goal = App(NOT, goal)
-    return goal
+    if isinstance(goal, App) and goal.fun == NOT:
+        return App(NOT, App(HOLDS, goal.arg))
+    return App(HOLDS, goal)
 
 
 def translate(database):

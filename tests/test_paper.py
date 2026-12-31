@@ -8,9 +8,9 @@ import pytest
 from test_programs import PROGRAMS
 from translation import TargetSearch, outcome
 
-from logic.engine import Search
+from logic.engine import Database, LimitExceeded, Search
 from logic.loader import load
-from logic.parser import parse_query
+from logic.parser import parse_program, parse_query
 
 # The subtraction and the division have no value.  Written inside `not`, their
 # goals go outside it, and fail; inside a predicate of its own, that fails.
@@ -23,7 +23,28 @@ KIND = """
 kind (R . S) = composite
 inc == succ . id
 """
-YES, NO = [{}], []
+# In HiLog, `p` becomes true when the last two facts are added (Ross 1994,
+# Example 5.1).  Here its goals wait for a predicate, with them or without.
+WAITS = """
+p if X Y, Y X
+"""
+UNRELATED = """
+q r
+r q
+"""
+# `b` fails as soon as its second goal is tried, but a rule that always selects
+# the first never tries it.
+LOOP = """
+loop if loop
+b if loop, fail
+"""
+# Equal relations, and a clause that compares how relations are written.
+SAME = """
+p a
+p1 a
+eq X X
+"""
+YES, NO, STUCK = [{}], [], None
 
 EXAMPLES = [
     # cat and bob are both children of ann, and nobody else is
@@ -40,6 +61,14 @@ EXAMPLES = [
     (KIND, "kind inc = K", NO),
     (KIND, "inc 1 = N", [{"N": "2"}]),
     (KIND, "(succ . id) 1 = N", [{"N": "2"}]),
+    (WAITS, "p", STUCK),
+    (WAITS + UNRELATED, "p", STUCK),
+    (WAITS + UNRELATED, "q r, r q", YES),
+    (LOOP, "not b", YES),
+    (SAME, "eq p p", YES),
+    (SAME, "eq p p1", NO),
+    # succ is an answer, but nothing says which relation to try
+    (NO_VALUE, "R 1 = 2", STUCK),
 ]
 
 
@@ -56,4 +85,14 @@ def test_example(program, query, expected, tmp_path):
         TargetSearch(database, goals, limit=300_000),
     ):
         answers, end = outcome(search)
-        assert (sorted(answers, key=str), end) == (expected, "no")
+        if expected is STUCK:
+            assert (answers, end) == ([], "stuck")
+        else:
+            assert (sorted(answers, key=str), end) == (expected, "no")
+
+
+def test_with_negation_the_selection_rule_can_matter():
+    # the test above gives "yes" for this query under `fair`
+    database = Database(parse_program(LOOP))
+    with pytest.raises(LimitExceeded):
+        list(Search(database, parse_query("not b"), "prolog", "breadth", limit=1000))

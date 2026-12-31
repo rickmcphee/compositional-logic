@@ -5,7 +5,7 @@ from collections import Counter
 import pytest
 from analysis_support import load_text
 from test_programs import PROGRAMS, blocks
-from translation import EXTRA, TargetSearch, TooManyArguments, holds, outcome, translate
+from translation import EXTRA, TargetSearch, TooManyArguments, outcome, translate
 
 from logic.engine import Database, EngineError, LimitExceeded, Search
 from logic.loader import load
@@ -60,12 +60,15 @@ def test_a_definition_becomes_a_clause_for_each_number_of_extra_arguments():
     assert not any(clause.definition for clause in found)
 
 
+def test_only_the_outer_not_of_a_goal_is_translated():
+    [clause] = translated("p X if not (not (q X))")
+    assert [show(goal) for goal in clause.body] == ["not (holds (not (q X)))"]
+
+
 def test_deep_negation_does_not_recurse():
-    goal = "not (" * 5000 + "p" + ")" * 5000
-    inside = holds(parse_query(goal)[0])
-    for _ in range(5000):
-        inside = inside.arg
-    assert show(inside) == "holds p"
+    goals = parse_query("not (" * 3000 + "p a" + ")" * 3000)
+    database = load_text("p a", prelude=False)
+    assert outcome(TargetSearch(database, goals)) == ([{}], "no")
 
 
 @pytest.mark.parametrize(
