@@ -24,12 +24,13 @@ class Var:
 
 
 class App:
-    __slots__ = ("fun", "arg", "ground")
+    __slots__ = ("fun", "arg", "ground", "number")
 
     def __init__(self, fun, arg):
         self.fun = fun
         self.arg = arg
         self.ground = fun.ground and arg.ground
+        self.number = None  # for repeats.Keys: (whose number it is, the number)
 
 
 Term = Const | Var | App

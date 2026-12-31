@@ -14,6 +14,13 @@ hide the answers on others, and prolog and fair search depth first.
 Negation as failure is safe: ``not G`` waits until G is ground, and is then
 decided by a complete sub-search.  Sub-searches are frames on an explicit
 stack, so nothing here recurses.
+
+A search drops a query it has explored before, up to the names of variables, so
+going round a cycle ends.  That loses nothing: the first one finds, or will
+find, the same answers, and is stuck if the second would be.  Each answer is
+then given once, not once for each proof, and ``not`` succeeds for a goal that
+only a cycle supports, as in the well-founded semantics.  This is not in the
+thesis; ``all_proofs`` turns it off.
 """
 
 from collections import deque
@@ -22,6 +29,7 @@ from dataclasses import dataclass
 from .analysis import CallSet
 from .analysis.predicates import predicate_positions
 from .analysis.program import layout, literal
+from .repeats import Keys
 from .terms import App, Const, Var, app, spine, substitute, unify, variables
 
 NOT = Const("not")
@@ -55,6 +63,7 @@ class _Frame:
         self.frontier = deque([node])
         self.continuation = continuation  # resumes if this search fails
         self.stuck = False
+        self.explored = set()  # keys of the queries met; not shared with any other search
 
 
 class Database:
@@ -108,10 +117,23 @@ def _select(goals):
 
 
 class Search:
-    """Iterate to get answers: one ``{variable name: term}`` per proof."""
+    """Iterate to get answers, each a ``{variable name: term}``."""
 
-    def __init__(self, database, goals, strategy="prioritized", order=None, limit=None, trace=None):
-        """``trace(depth, goals, index, proved)`` is told of each goal chosen."""
+    def __init__(
+        self,
+        database,
+        goals,
+        strategy="prioritized",
+        order=None,
+        limit=None,
+        trace=None,
+        all_proofs=False,
+    ):
+        """``trace(depth, goals, index, proved)`` is told of each goal chosen.
+
+        With ``all_proofs`` an answer is given once for each proof, and a query
+        met before is explored again.
+        """
         strategy = SPELLINGS.get(strategy, strategy)
         order = order or ("breadth" if strategy == "prioritized" else "depth")
         if strategy not in ("prolog", "fair", "prioritized") or order not in ("depth", "breadth"):
@@ -122,6 +144,7 @@ class Search:
         self.order = order
         self.limit = limit
         self.trace = trace
+        self.all_proofs = all_proofs
         if strategy == "prioritized":
             database.call_set().new_query()
         self.asked = set()  # predicates the call set was asked about
@@ -147,6 +170,7 @@ class Search:
         breadth = self.order == "breadth"
         frames = [_Frame(_Node(self.goals, tuple(query)))]
         renamings = 0
+        keys = Keys()
 
         while frames:
             frame = frames[-1]
@@ -162,6 +186,13 @@ class Search:
                 continue
 
             node = frame.frontier.popleft() if breadth else frame.frontier.pop()
+            if not (node.clause or self.all_proofs):
+                # Every query in a frame has as many answer terms as the others,
+                # so equal keys split into goals and answer at the same place.
+                key = keys.key((*node.goals, *node.answer))
+                if key in frame.explored:
+                    continue
+                frame.explored.add(key)
             if not node.goals:
                 if len(frames) > 1:
                     frames.pop()  # the negated goal has a proof, so `not` fails

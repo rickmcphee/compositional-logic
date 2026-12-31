@@ -1,9 +1,23 @@
 """A search explores each query once, up to the names of its variables."""
 
+import random
+import tracemalloc
+
 import pytest
 
-from logic.parser import parse_query
+from logic.engine import Database, LimitExceeded, Search
+from logic.parser import parse_program, parse_query
+from logic.printer import show
 from logic.repeats import Keys
+
+GRAPH = """\
+edge a b
+edge b c
+edge c a
+edge c d
+path X Y if edge X Y
+path X Y if path X Z, edge Z Y
+"""
 
 
 def lst(n, end="nil"):
@@ -42,3 +56,163 @@ def test_deep_terms_do_not_recurse():
     keys = Keys()
     for end in ("nil", "X"):
         assert key(keys, f"p {lst(50_000, end)}") == key(keys, f"p {lst(50_000, end)}")
+
+
+def test_the_record_does_not_grow_with_every_list_a_search_builds():
+    """Splitting ``n`` elements gives ``n + 1`` answers, of ``n`` elements each in all."""
+
+    def peak(n):
+        program = "append nil Y Y\nappend (A:X) Y (A:Z) if append X Y Z"
+        search = Search(Database(parse_program(program)), parse_query(f"append X Y {lst(n)}"))
+        tracemalloc.start()
+        try:
+            assert sum(1 for _ in search) == n + 1
+            return tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+    # keeping every list would make this 16 times as much
+    assert peak(400) < 8 * peak(100)
+
+
+def run(program, query, limit=2000, **options):
+    """``(answers in order, "no", "stuck" or "gave up")``."""
+    search = Search(Database(parse_program(program)), parse_query(query), limit=limit, **options)
+    answers = []
+    try:
+        for answer in search:
+            answers.append(", ".join(f"{k} = {show(v)}" for k, v in answer.items()) or "yes")
+    except LimitExceeded:
+        return answers, "gave up"
+    return answers, "stuck" if search.stuck else "no"
+
+
+@pytest.mark.parametrize("order", ["depth", "breadth"])
+@pytest.mark.parametrize("strategy", ["fair", "prioritized"])
+@pytest.mark.parametrize(
+    "query, answers", [("path a Y", ["a", "b", "c", "d"]), ("path d Y", []), ("path d a", [])]
+)
+def test_a_cycle_ends(query, answers, strategy, order):
+    found, end = run(GRAPH, query, strategy=strategy, order=order)
+    assert (sorted(found), end) == ([f"Y = {a}" for a in answers], "no")
+
+
+def test_an_answer_is_given_once():
+    program = "p a\np b\np a"
+    assert run(program, "p X", order="breadth") == (["X = a", "X = b"], "no")
+    every = run(program, "p X", order="breadth", all_proofs=True)
+    assert every == (["X = a", "X = b", "X = a"], "no")
+
+
+@pytest.mark.parametrize("strategy", ["fair", "prioritized", "prolog"])
+def test_what_only_a_cycle_supports_is_false(strategy):
+    assert run("loop if loop", "not loop", strategy=strategy) == (["yes"], "no")
+    every = run("loop if loop", "not loop", strategy=strategy, all_proofs=True)
+    assert every == ([], "gave up")
+
+
+def test_a_not_is_decided_afresh_inside_a_search_that_met_its_goal():
+    # `q` is met on the way to `r`, and dropping it there says nothing about `not q`
+    assert run("p if q\nq if p\nr if q\nr if not q", "r") == (["yes"], "no")
+
+
+def test_a_repeated_stuck_query_is_still_stuck():
+    clause = "p if q X, not (r X)\n"
+    assert run(clause * 2 + "q X\nr a", "p") == ([], "stuck")
+    assert run(clause * 2 + "q X\nr a", "not p") == ([], "stuck")
+
+
+def test_not_through_itself_never_answers():
+    assert run("p if not p", "p") == ([], "gave up")
+
+
+def random_program(rng):
+    """Clauses over ``p``, ``q`` and ``r``, as ``[(head, [(goal, is it negated)])]``."""
+    clauses = [
+        (rng.choice("pqr"), [(rng.choice("pqr"), rng.random() < 0.25) for _ in range(size)])
+        for size in rng.choices(range(4), k=rng.randint(2, 8))
+    ]
+    # a predicate with no clauses cannot be in the text, and simply fails
+    return clauses
+
+
+def source(clauses):
+    return "\n".join(
+        head
+        + (" if " if body else "")
+        + ", ".join(f"not {goal}" if negated else goal for goal, negated in body)
+        for head, body in clauses
+    )
+
+
+def least_model(clauses, assumed):
+    """What follows if ``not G`` holds just when ``G`` is not in ``assumed``."""
+    true = set()
+    while True:
+        more = {
+            head
+            for head, body in clauses
+            if all(goal not in assumed if negated else goal in true for goal, negated in body)
+        }
+        if more == true:
+            return true
+        true = more
+
+
+def well_founded_model(clauses):
+    """``(true, false)``, by the alternating fixed point."""
+    true = set()
+    while True:
+        possible = least_model(clauses, true)
+        more = least_model(clauses, possible)
+        if more == true:
+            return true, set("pqr") - possible
+        true = more
+
+
+def test_the_well_founded_model_of_small_programs():
+    def model(text):
+        found = []
+        for line in text.split("; "):
+            head, _, body = line.partition(" if ")
+            goals = body.split(", ") if body else []
+            found.append((head, [(goal[-1], goal.startswith("not ")) for goal in goals]))
+        return well_founded_model(found)
+
+    assert model("p if p; q if not p") == ({"q"}, {"p", "r"})
+    assert model("p if not p") == (set(), {"q", "r"})
+    assert model("p if not q; q if not p; r") == ({"r"}, set())
+
+
+def test_random_programs_keep_their_answers():
+    compared = 0
+    for seed in range(300):
+        text = source(random_program(random.Random(seed)))
+        for query in "pqr":
+            for strategy in ("fair", "prioritized"):
+                answers, end = run(text, query, 200, strategy=strategy, all_proofs=True)
+                if end != "gave up":
+                    once = run(text, query, 200, strategy=strategy)
+                    assert once == (answers[:1], end), (text, query, strategy)
+                    compared += 1
+    assert compared >= 500
+
+
+def test_random_programs_agree_with_the_well_founded_model():
+    decided = only_now = 0
+    for seed in range(300):
+        clauses = random_program(random.Random(seed))
+        true, false = well_founded_model(clauses)
+        for query in "pqr":
+            answers, end = run(source(clauses), query, 200, order="breadth")
+            if answers:
+                assert query in true, (source(clauses), query)
+            elif end == "no":
+                assert query in false, (source(clauses), query)
+            else:
+                continue
+            decided += 1
+            every, every_end = run(source(clauses), query, 200, order="breadth", all_proofs=True)
+            only_now += not every and every_end == "gave up"
+    assert decided >= 500
+    assert only_now > 0

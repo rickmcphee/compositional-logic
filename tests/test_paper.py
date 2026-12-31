@@ -81,7 +81,7 @@ def test_example(program, query, expected, tmp_path):
         path = PROGRAMS / program / f"{program}.clp"
     database, goals = load([path]), parse_query(query)
     for search in (
-        Search(database, goals, "fair", "breadth", limit=1000),
+        Search(database, goals, "fair", "breadth", limit=1000, all_proofs=True),
         TargetSearch(database, goals, limit=300_000),
     ):
         answers, end = outcome(search)
@@ -95,4 +95,4 @@ def test_with_negation_the_selection_rule_can_matter():
     # the test above gives "yes" for this query under `fair`
     database = Database(parse_program(LOOP))
     with pytest.raises(LimitExceeded):
-        list(Search(database, parse_query("not b"), "prolog", "breadth", limit=1000))
+        list(Search(database, parse_query("not b"), "prolog", "breadth", 1000, all_proofs=True))
