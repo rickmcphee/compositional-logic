@@ -23,7 +23,16 @@ KIND = """
 kind (R . S) = composite
 inc == succ . id
 """
-YES, NO = [{}], []
+# In HiLog, `p` becomes true when the last two facts are added (Ross 1994,
+# Example 5.1).  Here its goals wait for a predicate, with them or without.
+WAITS = """
+p if X Y, Y X
+"""
+UNRELATED = """
+q r
+r q
+"""
+YES, NO, STUCK = [{}], [], None
 
 EXAMPLES = [
     # cat and bob are both children of ann, and nobody else is
@@ -40,6 +49,11 @@ EXAMPLES = [
     (KIND, "kind inc = K", NO),
     (KIND, "inc 1 = N", [{"N": "2"}]),
     (KIND, "(succ . id) 1 = N", [{"N": "2"}]),
+    (WAITS, "p", STUCK),
+    (WAITS + UNRELATED, "p", STUCK),
+    (WAITS + UNRELATED, "q r, r q", YES),
+    # succ is an answer, but nothing says which relation to try
+    (NO_VALUE, "R 1 = 2", STUCK),
 ]
 
 
@@ -56,4 +70,7 @@ def test_example(program, query, expected, tmp_path):
         TargetSearch(database, goals, limit=300_000),
     ):
         answers, end = outcome(search)
-        assert (sorted(answers, key=str), end) == (expected, "no")
+        if expected is STUCK:
+            assert (answers, end) == ([], "stuck")
+        else:
+            assert (sorted(answers, key=str), end) == (expected, "no")
