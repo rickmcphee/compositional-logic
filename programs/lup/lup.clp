@@ -2,6 +2,9 @@
 % specification rather than an algorithm: among all the subsequences of the
 % list that are in order, pick one that is at least as long as every other.
 %
-% subseq, ordered, minimum and longer all come from the prelude.
+% subseq, ordered and minimum come from the prelude.
+
+shorter == ~length . leq . length
+longer == ~shorter
 
 lupseq == minimum longer (ordered . subseq)

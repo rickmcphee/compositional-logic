@@ -1,7 +1,7 @@
 import pytest
 
 from logic.engine import Database, LimitExceeded, Search
-from logic.loader import PRELUDE
+from logic.loader import BUILTIN, PRELUDE
 from logic.parser import Clause, parse_program, parse_query
 from logic.printer import show
 
@@ -94,7 +94,7 @@ def test_definition_passes_on_any_number_of_arguments():
 
 def test_definition_keeps_its_own_arguments():
     twice = define("twice R", "comp R R")
-    program = PRELUDE.read_text(encoding="utf-8")
+    program = "\n".join(path.read_text(encoding="utf-8") for path in (BUILTIN, PRELUDE))
     assert answers(defined(twice, program, "twice succ 1 N.")) == [{"N": "3"}]
 
 

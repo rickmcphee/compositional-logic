@@ -85,8 +85,8 @@
 %= Front = [1,2], Same = [1,2], Rest = [2]
 %= no
 
-% zipWith combines two lists with a relation on pairs.
-?- zipWith add ([1,2],[3,4]) = Z
+% zipwith combines two lists with a relation on pairs.
+?- zipwith add ([1,2],[3,4]) = Z
 %= Z = [4,6]
 %= no
 
@@ -174,3 +174,162 @@
 %= Q = 6
 %= no
 
+% The smaller and the larger of two numbers.
+?- min (5,3) = M
+%= M = 3
+%= no
+
+% The smaller number may come first.
+?- min (3,5) = M
+%= M = 3
+%= no
+
+% The larger of two numbers.
+?- max (5,3) = M
+%= M = 5
+%= no
+
+% Equal numbers: one answer, not one from each clause.
+?- max (3,3) = M
+%= M = 3
+%= no
+
+% top relates any two things, so two terms known in full give one yes.
+?- top 1 = 2
+%= yes
+%= no
+
+% test keeps a value that passes: 3 is at least 2.
+?- test (leq 2) 3 = Y
+%= Y = 3
+%= no
+
+% 1 is not at least 2.
+?- test (leq 2) 1 = Y
+%= no
+
+% The domain of predecessor: 3 has one, so is kept.
+?- dom ~succ 3 = Y
+%= Y = 3
+%= no
+
+% 0 has no predecessor.
+?- dom ~succ 0 = Y
+%= no
+
+% The range of successor: 3 is the successor of 2.
+?- ran succ 3 = Y
+%= Y = 3
+%= no
+
+% 0 is the successor of nothing.
+?- ran succ 0 = Y
+%= no
+
+% either takes the branch that the tag names: the left one adds one to 1.
+?- either succ id (inl 1) = Y
+%= Y = 2
+%= no
+
+% Backwards, 3 is 2 from the left branch or 3 from the right one.
+?- either succ id X = 3
+%= X = inl 2
+%= X = inr 3
+%= no
+
+% Every member of [1,2] is a member of [2,1,3].
+?- under member member [1,2] = [2,1,3]
+%= yes
+%= no
+
+% 4 is not a member of [2,1,3].
+?- under member member [1,4] = [2,1,3]
+%= no
+
+% under only checks, so it cannot choose the list.
+?- under member member X [1,2]
+%= stuck
+
+% [2] is a run of neighbouring elements of [1,2,3].
+?- segment [2] = [1,2,3]
+%= yes
+%= no
+
+% [3,2] is not: the order differs.
+?- segment [3,2] = [1,2,3]
+%= no
+
+% test run backwards: the value that passes and gives 3 is 3.
+?- test (leq 2) X = 3
+%= X = 3
+%= no
+
+% dom backwards: 3 is in the domain of predecessor.
+?- dom ~succ X = 3
+%= X = 3
+%= no
+
+% ran backwards: 3 is in the range of successor.
+?- ran succ X = 3
+%= X = 3
+%= no
+
+% 2 is a member of [1,2,3].
+?- member 2 [1,2,3]
+%= yes
+%= no
+
+% Every member of [1,2], in order.
+?- member X [1,2]
+%= X = 1
+%= X = 2
+%= no
+
+% Every prefix of a list, shortest first.
+?- prefix P = [1,2]
+%= P = []
+%= P = [1]
+%= P = [1,2]
+%= no
+
+% [2] does not start [1,2].
+?- prefix [2] [1,2]
+%= no
+
+% The permutations of [1,2].
+?- perm [1,2] = Y
+%= Y = [1,2]
+%= Y = [2,1]
+%= no
+
+% perm backwards: the lists that permute to [1,2].
+?- perm X = [1,2]
+%= X = [1,2]
+%= X = [2,1]
+%= no
+
+% A sorted list is ordered.
+?- ordered [1,2] = M
+%= M = [1,2]
+%= no
+
+% An unsorted one is not.
+?- ordered [2,1] = M
+%= no
+
+% ordered backwards: it gives back the same list.
+?- ordered L = [1,2]
+%= L = [1,2]
+%= no
+
+% Any number of successors, none first. There is no end to them.
+?- succ* 0 = N
+%= N = 0
+%= N = 1
+%= N = 2
+
+% Backwards from 2: the numbers 2 can be reached from. It never says no.
+?- succ* X = 2
+%= X = 2
+%= X = 1
+%= X = 0

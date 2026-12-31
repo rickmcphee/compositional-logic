@@ -5,7 +5,7 @@ from itertools import product
 from logic.analysis import CallSet
 from logic.analysis.program import clauses_for, components
 from logic.engine import Database
-from logic.loader import PRELUDE
+from logic.loader import standard_clauses
 from logic.parser import parse_program, parse_query
 
 T, F = True, False
@@ -56,7 +56,7 @@ def proven(text, key):
 
 def load_text(program, prelude):
     """The prelude, when asked, followed by ``program``."""
-    clauses = parse_program(PRELUDE.read_text(encoding="utf-8")) if prelude else []
+    clauses = standard_clauses() if prelude else []
     return Database(clauses + parse_program(program))
 
 
