@@ -125,7 +125,9 @@ strings in order, and `"no"`, `"stuck"` or `"gave up"`. It loads no prelude and
 uses `limit=2000`.
 
 ```python
-GRAPH = "edge a b\nedge b c\nedge c a\nedge c d\npath X Y if edge X Y\npath X Y if path X Z, edge Z Y\n"
+GRAPH = (
+    "edge a b\nedge b c\nedge c a\nedge c d\npath X Y if edge X Y\npath X Y if path X Z, edge Z Y\n"
+)
 
 
 @pytest.mark.parametrize("order", ["depth", "breadth"])
