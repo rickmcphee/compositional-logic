@@ -122,5 +122,6 @@ Enter shows the next answer and `.` stops, as in the original.
 Each stage gets its own implementation plan and is usable when done.
 
 1. Core: parser, unification, Prolog-style and fair resolution, negation, command line.
-2. Fair tabled resolution.
+2. Fair tabled resolution. A newer [design](2026-12-31-tabling-design.md) replaces
+   the `tabled` strategy.
 3. Prioritized fair resolution and termination analysis.
