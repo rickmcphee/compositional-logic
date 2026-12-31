@@ -585,8 +585,14 @@ program and on its translation, under \code{fair} with breadth-first search, and
 compares the answers, how often each is found, and the outcome. Each definition is
 cut off at four further arguments, and a query that would need more is an error.
 
-There are 104 distinct queries. The 85 that end within 1000 steps agree. The other
-19 are not compared. They include every query of one program, on paths in a graph,
+By default the implementation also drops a query that it has already explored, so
+that a search round a cycle can end. That gives each answer once, and lets
+\code{not} succeed where the search for its goal would go round a cycle for ever,
+which Theorem~\ref{thm:negation} does not cover. The results here are for the option
+\code{-{}-all-proofs}, which turns this off, and so are the tests.
+
+There are 105 distinct queries. The 85 that end within 1000 steps agree. The other
+20 are not compared. They include every query of one program, on paths in a graph,
 and three of the four for \code{lupseq}.
 
 A test is not a proof, and this one has limits. Both runs use the same parser,

@@ -32,6 +32,7 @@ Enter shows the next answer and `.` stops.
 | `--strategy` | `prioritized` (default; `prioritised` also works), `fair`, `prolog` |
 | `--search` | `breadth` (default with `prioritized`), `depth` (default otherwise) |
 | `--limit` | stop a query after this many resolutions |
+| `--all-proofs` | give an answer once for each proof, as the thesis does |
 | `--trace` | with `prioritized`, print each goal chosen, and why |
 | `--show-calls` | with `prioritized`, print what is proved after each query |
 | `--no-prelude` | do not load the standard prelude |
@@ -232,20 +233,28 @@ queries to try. The test suite checks every answer in the `.test` files.
 | `relations` | composing relations; "for all" through negation |
 | `cata` | one fold for every datatype |
 | `trees` | tree frontiers, forwards and backwards |
-| `graph` | cycles and left recursion, the case for tabling |
+| `graph` | cycles and left recursion |
 
 ## Status
 
 | Stage | |
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
-| Fair tabled resolution (thesis chapter 4) | not started |
+| Dropping repeated queries | done |
+| Tabled resolution (thesis chapter 4), as in this [design](docs/superpowers/specs/2026-12-31-tabling-design.md) | not started |
 | Prioritized fair resolution (chapter 5) | done |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
 far more expensive (thesis, chapter 6). Queries in the `.test` files that need
 `--strategy prolog` say so. The others are checked under both `prioritized` and
 `fair`.
+
+A search drops a query that it has already explored, up to the names of its
+variables. So a search round a cycle ends, and each answer is given once. It also
+means that `not` succeeds for a goal that only a cycle supports: given just
+`loop if loop`, `not loop` is `yes`. This goes beyond the thesis, and
+`--all-proofs` turns it off. A query that keeps growing, as left recursion does
+under `--strategy prolog`, still never ends.
 
 What programs mean, and why the translation to ordinary clauses is right, is set
 out in a draft paper in [`docs/paper`](docs/paper/README.md).
