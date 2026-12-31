@@ -1,6 +1,6 @@
 # A paper on the semantics of the language: design
 
-Status: proposed
+Status: approved
 
 ## Intent
 
@@ -101,12 +101,12 @@ each definition finite. No completeness is claimed.
 
 ## Two points the paper must state
 
-- **Arithmetic inside `not`.** Its goals are placed outside the `not`. So
-  `not (leq (2-3) X)` with `X = 1` answers "no", while `not (bad X)`, with
-  `bad X if 2-3 <= X`, succeeds. The two readings agree when the operation always
+- **Arithmetic inside `not` must have a value, or the whole goal fails.** Its
+  goals are placed outside the `not`. So `not (leq 1 (2-3))` answers "no", as
+  `2-3` has no value in the natural numbers, while `not bad`, with
+  `bad if 1 <= 2-3`, succeeds. The two readings agree when the operation always
   has exactly one value, as `+` and `*` do on known numbers, and can differ for
-  `-` and `/`. The paper describes this behaviour. Changing it would be a
-  separate proposal.
+  `-` and `/`. The author has decided to keep this behaviour.
 - **Prioritized resolution** changes which goal is selected, so step 2 covers
   it. Its completeness also needs preferred goals to terminate, which the paper
   takes as an assumption about the analysis, not a theorem.
@@ -151,8 +151,8 @@ that take any number of further arguments. The reading decides whether to claim 
 - Families are cut off at a fixed number of extra arguments. A query that would
   need more must fail the test, not pass unnoticed.
 - Queries over a resolution limit are compared on nothing, and the paper reports
-  how many. A scratch version compared 84 queries: 82 agreed, and 2 ran out of
-  resolutions on the translated side.
+  how many. A scratch version agreed on all 85 queries that finished within 1000
+  resolutions; 19 did not finish.
 - Every example in the paper that states an answer is also a test.
 - It should add no more than about 20 seconds to the test run.
 
