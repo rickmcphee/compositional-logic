@@ -1,6 +1,6 @@
 # Dropping repeats and tabling: design
 
-Status: draft, waiting for approval
+Status: approved
 
 This is stage 2 of the [core design](2026-12-29-compositional-logic-design.md),
 in two parts. It replaces that design's separate `tabled` strategy.
