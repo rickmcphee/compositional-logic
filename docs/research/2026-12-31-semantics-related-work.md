@@ -100,7 +100,7 @@ The conditions (their Definition 5, and §2.2) are:
 Bezem's *good* programs are not enough for us: relations passed in a body must
 be variables (Def. 6.6), which rules out `ordered == test sorted`.
 
-**Do we meet them?** A scratch type inference checked conditions 1 to 3 for the
+**Do we meet them?** A type inference, now `tests/definitional.py`, checked conditions 1 to 3 for the
 prelude and every program, allowing a relation a different type at each use:
 
 - As written, 28 of the 67 prelude predicates fail condition 1. The cause is
@@ -148,7 +148,7 @@ widened to include goals whose predicate is unbound.
    as `top 0 = succ`. Before using the typed theorem we need a lemma: for typed
    programs, typed ground atoms are true in the untyped least model exactly when
    they are true in the typed one. The expected proof replaces each ill-typed
-   part of a derivation by one data constant. It is not done.
+   part of a derivation by one data constant. (Since done: the paper's appendix.)
 4. **Overloaded names.** Splitting `cons` into two symbols needs a sentence of
    justification, and the paper must not say that the prelude is typed as written.
    The published types have no polymorphism, so a relation used at two types, as

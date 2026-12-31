@@ -33,6 +33,11 @@ def test_the_programs_are_definitional(path):
             "use: via is used at a relation type",
         ),
         ("twice X X == X", "twice: a relation is needed where only data may be"),
+        # both sides of a definition must become goals
+        ("f == 1", "f: a definition gives data"),
+        ("f == g\ng == (1,2)", "f: a definition gives data"),
+        ("first A B == A\nuse 1 if leq (first 1 2) 1", "use: first is used as data"),
+        ("first A B == A\nvia A == first A 1\nuse == via 1", "use: via is used as data"),
     ],
 )
 def test_other_clauses_are_not(clause, expected):

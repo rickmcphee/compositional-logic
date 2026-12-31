@@ -11,8 +11,6 @@
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}
 \newtheorem{example}{Example}
-\theoremstyle{remark}
-\newtheorem*{remark}{Remark}
 
 \newcommand{\code}[1]{\text{\upshape\ttfamily\frenchspacing #1}}
 \newcommand{\holds}{\mathsf{holds}}
@@ -40,9 +38,9 @@ relations are built from relations by composition, converse and union, and a
 definition \code{f == g} applies to any number of further arguments. A goal whose
 predicate is unknown waits, and a query left with only such goals is ``stuck''.
 We translate programs to ordinary clauses over one predicate, and prove that each
-step of a search in one matches a step in the other. It follows that stuck
-branches cover exactly the answers that a search may miss, whatever the order of
-goals. Negation as failure is sound for the completion of the translated program.
+step of a search in one matches a step in the other. For programs
+without negation, it follows that the order of goals does not affect the answers,
+and that every answer a search misses is covered by a stuck branch. Negation as failure is sound for the completion of the translated program.
 In the least model the combinators denote the usual operations on relations, and
 under a published condition, which the positive part of our library meets, equal
 relations can replace each other. We test the translation against an
@@ -80,9 +78,10 @@ $\holds(t)$. What we add is an account of how programs run:
   (Theorem~\ref{thm:elaboration}), definitions that take any number of further
   arguments, and $\cnot$ used as a value (Section~\ref{sec:translation});
 \item a proof that steps in the two languages match, when goals with an unknown
-  predicate wait (Theorem~\ref{thm:steps}). So the order of goals does not affect
-  the answers (Theorem~\ref{thm:independence}), and any answer that is missed is
-  covered by a stuck branch (Theorem~\ref{thm:positive});
+  predicate wait (Theorem~\ref{thm:steps});
+\item for programs without negation, proofs that the order of goals does not affect
+  the answers (Theorem~\ref{thm:independence}), and that any answer that is missed
+  is covered by a stuck branch (Theorem~\ref{thm:positive});
 \item soundness of negation as failure (Theorem~\ref{thm:negation});
 \item the meaning of the combinators as operations on relations
   (Theorem~\ref{thm:combinators}), and a use of known results to say when equal
@@ -101,8 +100,8 @@ Application associates to the left, so every term can be written
 $h\;t_1 \cdots t_m$ where its \emph{head} $h$ is a variable or a constant.
 An \emph{expression} may also contain arithmetic:
 \[ e ::= X \mid c \mid e\;e \mid e \oplus e \qquad \oplus \in \{+,-,*,/\} \]
-Everything else is notation for terms: numbers, lists, tuples and the symbols
-in Table~\ref{notation}. When one side of a sum is a written number it is
+Everything else is notation for terms, such as numbers, lists, strings, tuples and
+the symbols in Table~\ref{notation}. When one side of a sum is a written number it is
 notation too: $e+k$ and $k+e$ are $\mathsf{s}^k\,e$.
 
 \begin{table}[h]
@@ -139,7 +138,7 @@ output:
   \end{cases}
 \]
 Here $\oplus$, used as a predicate, stands for $\mathsf{add}$, $\mathsf{sub}$,
-$\mathsf{mul}$ or $\mathsf{div}$. The parser rejects a goal that is itself
+$\mathsf{mul}$ or $\mathsf{div}$. The parser rejects a goal whose head is
 arithmetic, and an equation whose left side starts with $\cnot$.
 
 \paragraph{Clauses.}
@@ -294,7 +293,15 @@ The proof moves steps past each other (Appendix~\ref{app:trees}). So a search th
 visits every node of the tree at some point, as breadth-first
 search does, finds the same answers the same number of times whatever the
 selection rule. The rule can only change whether the search ends. Part 2 without
-waiting is in \cite{mcphee00}, which reports that Janot found it independently.
+waiting is in \cite{mcphee00}, which reports a similar result by Janot.
+
+\begin{example}
+% tests/test_paper.py: LOOP
+With negation the selection rule can matter. Take the two clauses \code{loop if loop}
+and \code{b if loop, fail}, and no clause for \code{fail}. The query \code{not b}
+succeeds under \code{fair}. Under \code{prolog} the tree of \code{b} is infinite,
+so the query is open.
+\end{example}
 
 \begin{proposition}\label{prop:prioritized}
 Suppose that, on every branch of a positive query under \code{prioritized}, each
@@ -308,8 +315,8 @@ breadth-first search from ending, but could not lose or add an answer.
 
 \begin{proposition}[Unrelated clauses]\label{prop:unrelated}
 Let $P'$ be $P$ with more clauses, whose heads start with constants that do not
-occur in $P$ or $Q$. Under any selection rule, $Q$ has the same tree in $P$ and
-in $P'$.
+occur in $P$ or $Q$. If the selection rule makes the same choices for both, $Q$
+has the same tree in $P$ and in $P'$.
 \end{proposition}
 
 \begin{example}
@@ -381,12 +388,6 @@ with $k$ arguments in $H$ and $n$ more can match a goal of $m$ arguments only if
 $k+n=m$. So at most one clause of each family applies, though the family is
 infinite.
 
-\begin{remark}
-A finite translation is possible, with a predicate that rewrites a goal by a
-definition. It has to call $\holds$ on an unknown term, and under a fair rule
-without waiting it does not end.
-\end{remark}
-
 \subsection{Positive programs}
 
 From here to the end of Section~\ref{sec:denotations}, except in
@@ -416,10 +417,11 @@ the outcome is \emph{no} and there are no answers, no instance of $Q$ is a
 consequence of $\tr{P}$.
 \end{corollary}
 
-The classical theorems \cite[Thms~3.2 and~3.21]{apt90} give part 1, and part 2
-when no goal ever waits. Appendix~\ref{app:positive} proves part 2 directly.
-So ``stuck'' is exact about what may be missing: a correct answer that is not
-found is covered by some stuck leaf. If $P$ defines $\mathsf{succ}$, the query \code{R 1 = 2}
+Part 1 is the classical soundness theorem \cite[Thm~3.2]{apt90}. Part 2 extends
+Clark's completeness theorem \cite[Thm~3.18]{apt90} to any selection rule and to
+goals that wait (Appendix~\ref{app:positive}).
+So ``stuck'' warns of every loss: a correct answer that is not found is covered by
+some stuck leaf. A stuck leaf need not mean that an answer was missed. If $P$ defines $\mathsf{succ}$, the query \code{R 1 = 2}
 is one stuck leaf, which covers the correct answer $R = \mathsf{succ}$.
 
 \subsection{Negation}\label{sec:negation}
@@ -461,7 +463,9 @@ negation.
 % builtin.clp, prelude.clp
 
 In this section programs are positive. The full prelude is not, as
-\code{filter} and a few others use $\cnot$. By
+\code{filter}, \code{neg}, \code{minimum} and a few others use $\cnot$. So the
+results here and in Theorems~\ref{thm:independence} and~\ref{thm:positive} do not
+cover \code{sibling} and \code{lupseq} from the introduction. By
 Proposition~\ref{prop:unrelated} we may keep only the clauses that a query can
 reach. If those are positive, the results apply to them.
 
@@ -524,11 +528,13 @@ gives each symbol a finite set of types. It replaces each clause by copies, with
 a type for each variable and for each occurrence of a symbol, so that
 
 \begin{itemize}
-\item every goal, and both sides of a definition once given their further
-  arguments, have type $o$;
-\item if a symbol occurs in a copy with relation type $\pi$, then every clause
-  for that symbol has exactly one copy whose head has it at type $\pi$.
+\item every goal, the head of every rule, and both sides of a definition once given
+  their further arguments, have type $o$;
+\item for each relation type $\pi$ given to a symbol, every clause for that symbol
+  has exactly one copy whose head has it at type $\pi$.
 \end{itemize}
+A \emph{typed term} is one in which each symbol has, at each place, one of the types
+given to it.
 
 So \code{id} may be used at several types, and \code{cons} may be both a
 constructor and a relation, as in \code{cons (H,T) = H:T}.
@@ -541,13 +547,15 @@ only in the body has type $\iota$.
 
 This is Wadge's condition \cite{wadge91}, as given in \cite[\S2.2,
 Def.~5]{charalambidis15}, with patterns allowed for data. The clause for
-\code{kind} fails it. The positive parts of our library and example programs meet
-it.
+\code{kind} fails it whenever \code{kind} takes relations. So does
+\code{eq X X}, which tells apart relations that have different names. The positive
+parts of our library and example programs meet the condition, when a few names that
+are used in both ways, such as \code{cons}, are also given a type as constructors.
 % tests/test_definitional.py
 
 \begin{lemma}[Types do not change what is true]\label{lem:typed}
-Let $P$ have a definitional typing, and let $t$ be a ground term of type $o$ in
-it. Then $t \in \M$ exactly when $t$ is in the least model of the typed program,
+Let $P$ be positive with a definitional typing, and let $t$ be a typed ground term
+of type $o$. Then $t \in \M$ exactly when $t$ is in the least model of the typed program,
 whose variables range only over terms of their own type. We assume that there is
 at least one data constant.
 \end{lemma}
@@ -556,7 +564,7 @@ at least one data constant.
 Let $P$ be positive with a definitional typing. Let $r$ and $r'$ be ground terms
 of the same type $\iota \to \dots \to \iota \to o$, such that
 $r\,\bar{a} \in \M$ exactly when $r'\,\bar{a} \in \M$, for all $\bar{a}$ of type
-$\iota$. Then for every typed ground term $C[r]$ of type $o$,
+$\iota$. Then, for every typed ground term $C[r]$ of type $o$,
 \[ C[r] \in \M \quad\text{exactly when}\quad C[r'] \in \M. \]
 \end{theorem}
 
@@ -564,7 +572,7 @@ This applies published results \cite[Thms~1 and~4]{charalambidis15}, the first d
 to Wadge, to our untyped model by way of Lemma~\ref{lem:typed}
 (Appendix~\ref{app:replacement}).
 So the laws that follow from Theorem~\ref{thm:combinators} can be used inside any
-typed term. They preserve what is true. They need not preserve how often an
+typed term, for relations on data. They preserve what is true. They need not preserve how often an
 answer is found, whether the search ends, or whether it gets stuck.
 
 \section{Testing the translation}
@@ -964,7 +972,9 @@ the size of the proof of $|s|\nu$.
 As $s$ has type $o$ and no variables of relation type, it is
 $c\,s_1\cdots s_m$, where $c$ has a type $\rho_1\to\dots\to\rho_m\to o$. The proof
 of $|s|\nu$ starts with a clause for $c$, under some ground substitution $\mu$. By
-the definition of a typing, that clause has a copy whose head has $c$ at this type.
+the definition of a typing, that clause has a copy whose head has $c$ at this type,
+as the type is one given to $c$. The head has type $o$ once it has all its
+arguments, so it has $m$ of them.
 Let the head of the copy, with any further arguments, be $c\,p_1\cdots p_m$. Then
 $|p_i|\mu=|s_i|\nu$ for each $i$.
 

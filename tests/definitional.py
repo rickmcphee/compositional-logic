@@ -1,13 +1,14 @@
 """Whether a program meets the conditions of the paper's replacement theorem.
 
-Every symbol needs a simple type over data and truth values.  In a clause's head,
+Every symbol needs a simple type over data and truth values, and the head of a
+clause must be a goal, once it has all its arguments.  In a clause's head,
 arguments that are relations must be distinct variables.  A variable found only
 in a body must be data.
 
 A symbol may have several types, one for each use.  So a predicate's type is
 found together with those that it is mutually recursive with, and its type
-variables are then new at each use.  Some of them must stand for data, or the
-conditions would fail at that use.  ``not`` is given a type here, though the
+variables are then new at each use.  Some of them must stand for data, and some
+for relations, or the conditions would fail at that use.  ``not`` is given a type here, though the
 theorem is only about programs without it.
 """
 
@@ -57,6 +58,7 @@ class Typing:
         self.clauses = {n: [c for c, _ in found] for n, found in database.predicates.items()}
         self.types = {}  # of the predicates done so far; None if there is none
         self.data_only = {}  # which of a type's variables cannot be relations
+        self.relation_only = {}  # and which cannot be data
         self.fresh = (Var(f"t{i}") for i in count())
         self.problems = []
 
@@ -77,7 +79,7 @@ class Typing:
         if self.types[name] is None:
             raise NoType
         new = {v: next(self.fresh) for v in variables((self.types[name],))}
-        self.uses += [(name, new[v]) for v in new if v in self.data_only[name]]
+        self.uses += [(name, v, new[v]) for v in new]
         return substitute(self.types[name], new)
 
     def infer(self, term, scope, goal=False):
@@ -118,26 +120,38 @@ class Typing:
             self.types |= dict.fromkeys(group)
             self.problems += [f"{name}: no type" for name in group]
             return
-        only = set()  # type variables that must be data
+        data, relations = set(), set()  # type variables that must be one or the other
         for name in group:
             self.types[name] = substitute(self.group[name], self.known)
-            self.data_only[name] = only
-        for used, variable in self.uses:
-            self.need_data(variable, only, f"{group[0]}: {used} is used at a relation type")
+            self.data_only[name], self.relation_only[name] = data, relations
+        for used, variable, new in self.uses:
+            if variable in self.data_only[used]:
+                self.need_data(new, data, f"{group[0]}: {used} is used at a relation type")
+            if variable in self.relation_only[used]:
+                self.need_relation(new, relations, f"{group[0]}: {used} is used as data")
         for name, clause, scope in scopes:
-            self.check_clause(name, clause, scope, only)
-        for name, clause, _ in scopes:
-            kind = self.types[name]
+            self.check_clause(name, clause, scope, data)
+            result = self.types[name]
             for _ in spine(clause.head)[1]:
-                kind = kind.arg
-            if kind in only:
-                self.problems.append(f"{name}: a relation is needed where only data may be")
+                result = result.arg
+            self.need_relation(result, relations, f"{name}: a definition gives data")
+        if data & relations:
+            self.problems += [
+                f"{name}: a relation is needed where only data may be" for name in group
+            ]
 
     def need_data(self, kind, only, problem):
         kind = substitute(kind, self.known)
         if isinstance(kind, Var):
             only.add(kind)
         elif is_relation(kind):
+            self.problems.append(problem)
+
+    def need_relation(self, kind, only, problem):
+        kind = substitute(kind, self.known)
+        if isinstance(kind, Var):
+            only.add(kind)
+        elif not is_relation(kind):
             self.problems.append(problem)
 
     def check_clause(self, name, clause, scope, only):
