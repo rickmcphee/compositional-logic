@@ -98,6 +98,8 @@ For a goal and the pattern of which arguments are ground:
   its outputs can be any amount deeper than its inputs.
 - `not G` is allowed if `G` is ground and either known to end or in a lower
   component.
+- Knowing more of a goal can spoil its proof, as it changes the order of goals.
+  So if `down 3 5` is refused, `down 3 Y` is tried, and 5 picks from its answers.
 - The order found for each clause is kept, with which arguments are ground at
   each step. A table is filled in exactly that order, so no other order needs
   checking. This replaces an earlier rule that every order the engine could take

@@ -33,7 +33,9 @@ def ask(database, query):
     found = literal(goal, database.predicate_positions())
     if found.key is None:
         return None
-    return database.finiteness().rules(found.key, tuple(arg.ground for arg in found.args))
+    finiteness = database.finiteness()
+    pattern = finiteness.usable(found.key, tuple(arg.ground for arg in found.args))
+    return None if pattern is None else finiteness.rules(found.key, pattern)
 
 
 def rules(program, query):
@@ -42,6 +44,9 @@ def rules(program, query):
 
 def finite(program, query):
     return rules(program, query) is not None
+
+
+DOWN = "step (N+1) = N\nstep 0 = 0\ndown == step\ndown == step . down\n"
 
 
 @pytest.mark.parametrize(
@@ -59,6 +64,11 @@ def finite(program, query):
         ("same X = Y if same Y = X\nsame a = b", "same a Y"),
         # `not` of a goal that needs a table of its own
         (EDGES + "path == edge+\nback X Y if edge X Y, not (path Y X)", "back a Y"),
+        # finite only if what is known of the output is left aside
+        (DOWN, "down 3 5"),
+        (DOWN, "(down . down) 3 5"),
+        (DOWN + "bad X if step X Y, not (down X 5)", "bad 3"),
+        (GRAMMAR, 'ex "n+n" "n"'),
     ],
 )
 def test_finite(program, query):
@@ -76,6 +86,8 @@ def test_finite(program, query):
         ("open X Y if open X Z\nopen a Y", "open a Y"),  # leaves Y unknown
         (EDGES + "path == edge\npath == edge . path", "path X Y"),  # nothing is ground
         ("move a b\nmove b a\nwin X if move X Y, not (win Y)", "win a"),
+        # a negated goal that is never ground
+        (EDGES + "path == edge+\ntip X Y if path X Y, not (edge Y Z)", "tip a Y"),
         ("call R X Y if R X Y, call R Y X", "call R a Y"),  # an unknown relation
         # finite, but not provable by depth
         ("step (M,s N) = (s M,N)\nstep (s M,N) = (M,s N)", "step* (2,3) P"),
@@ -106,11 +118,20 @@ def test_a_long_chain_of_predicates_does_not_recurse(monkeypatch):
     assert finite("\n".join([*links, f"p{last} a b"]), "p0 a Y")
 
 
-def test_running_out_of_budget_proves_nothing(monkeypatch):
+def test_what_is_known_may_be_left_aside():
+    finiteness = load_text(DOWN, prelude=True).finiteness()
+    assert finiteness.usable(("down", 2), (True, True)) == (True, False)
+    assert finiteness.usable(("down", 2), (True, False)) == (True, False)
+    assert finiteness.usable(("down", 2), (False, True)) is None
+    assert finiteness.usable(("down", 2), (False, False)) is None
+
+
+@pytest.mark.parametrize("allowance", [1000, 20_000, 30_000, 60_000, 100_000, 200_000])
+def test_running_out_of_budget_proves_nothing(monkeypatch, allowance):
     database = load_text(EDGES + "path == edge\npath == edge . path", prelude=True)
-    monkeypatch.setattr(callset, "ALLOWANCE", 1000)
+    monkeypatch.setattr(callset, "ALLOWANCE", allowance)
     database.call_set().new_query()
-    assert ask(database, "path a Y") is None
+    assert allowance > 1000 or ask(database, "path a Y") is None
     monkeypatch.undo()
     database.call_set().new_query()
     assert ask(database, "path a Y") is not None
@@ -120,6 +141,16 @@ def test_the_evaluator_on_a_graph():
     database = load_text(EDGES + "path == edge\npath == path . path", prelude=True)
     assert answers(database, goal("path a Y")) == {f"path a {node}" for node in "abcd"}
     assert answers(database, goal("path d Y")) == set()
+
+
+def test_the_evaluator_filters_a_table_and_negates():
+    database = load_text(DOWN + "bad X if step X Y, not (down X 5)", prelude=True)
+    assert answers(database, goal("down 3 5")) == set()
+    assert answers(database, goal("down 3 1")) == {"down 3 1"}
+    assert answers(database, goal("bad 3")) == {"bad 3"}
+    assert answers(database, goal("bad 7")) == set()
+    twice = "p X if e X Y\ne a b\nh X if e X Y, not (not (p X))\nh X if h X"
+    assert answers(load_text(twice, prelude=False), goal("h a")) == {"h a"}
 
 
 def test_the_evaluator_notices_endless_tables(monkeypatch):
@@ -134,10 +165,10 @@ def full_search(database, asked):
     """The instances a search for every proof finds, or None if it does not end."""
     search = Search(database, (asked,), limit=150, all_proofs=True)
     try:
-        found = {show(substitute(asked, {goal("Y"): answer["Y"]})) for answer in search}
+        known = [{goal(name): term for name, term in answer.items()} for answer in search]
     except LimitExceeded:
         return None
-    return None if search.stuck else found
+    return None if search.stuck else {show(substitute(asked, values)) for values in known}
 
 
 @pytest.mark.parametrize("seed", range(4))
@@ -148,7 +179,8 @@ def test_random_goals_called_finite_are(seed):
     for _ in range(60):
         program = random_relations(rng)
         database = load_text(program, prelude=False)
-        for asked in (f"{name} {known} Y" for name in "pqr" for known in ("a", "(f b)", "(a,b)")):
+        known = ("a Y", "(f b) Y", "(a,b) Y", "a b")
+        for asked in (f"{name} {arguments}" for name in "pqr" for arguments in known):
             database.call_set().new_query()
             if ask(database, asked) is None:
                 met["refused"] += 1

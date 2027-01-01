@@ -20,9 +20,14 @@ class NotFinite(Exception):
 
 
 def _bare(goal):
-    """``goal`` without a ``not``."""
+    """``goal`` without any ``not``, and how many it had."""
+    count = 0
     head, args = spine(goal)
-    return args[0] if head == Const("not") else goal
+    while head == Const("not"):
+        goal = args[0]
+        head, args = spine(goal)
+        count += 1
+    return goal, count
 
 
 class _Evaluator:
@@ -86,7 +91,9 @@ class _Evaluator:
         if step.kind == "ends":
             found = [unify(goal, answer) for answer in self.search(goal)]
         elif step.kind == "not":
-            return [] if self.holds(_bare(goal), step.pattern) else [branch]
+            assert goal.ground, "a negated goal is not ground"
+            goal, count = _bare(goal)
+            return [branch] if self.holds(goal, step.pattern) is (count % 2 == 0) else []
         else:
             call, known, args = self.call(goal, step.pattern)
             if call[0][0] in component:
@@ -103,9 +110,9 @@ class _Evaluator:
 
     def holds(self, goal, pattern):
         """Does a ground goal hold, run as the proof says it can be?"""
-        call, known, _ = self.call(goal, pattern)
+        call, known, args = self.call(goal, pattern)
         if self.finiteness.rules(*call[0]) is not None:
-            return bool(self.evaluate(call, known))
+            return any(match(args, answer) is not None for answer in self.evaluate(call, known))
         return bool(self.search(goal))
 
     def search(self, goal):
@@ -147,7 +154,8 @@ def answers(database, goal, rounds=60):
     """The instances of ``goal`` that hold, as text.  Raises ``NotFinite``."""
     evaluator = _Evaluator(database, rounds)
     found = literal(goal, database.predicate_positions())
-    call, known, args = evaluator.call(goal, tuple(arg.ground for arg in found.args))
+    pattern = database.finiteness().usable(found.key, tuple(arg.ground for arg in found.args))
+    call, known, args = evaluator.call(goal, pattern)
     matches = (match(args, answer) for answer in evaluator.evaluate(call, known))
     return {show(substitute(goal, subst)) for subst in matches if subst is not None}
 

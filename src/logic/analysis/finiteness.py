@@ -16,6 +16,7 @@ Nothing here looks at the parts of tuples.
 """
 
 from dataclasses import dataclass
+from itertools import chain, combinations, islice
 
 from ..terms import Var, spine
 from .budget import Exhausted
@@ -23,6 +24,7 @@ from .program import MAX_ARITY, TooMany, components, literal, specialised
 
 MAX_STATES = 200  # in one component, for one goal
 MAX_ARGUMENTS = 32  # in one clause
+MAX_WEAKER = 16  # patterns tried for one goal: all there are for four arguments
 
 _NO_LIMIT = None  # the weight of an edge, or a gain, that nothing bounds
 
@@ -33,7 +35,7 @@ class Step:
 
     goal: int  # its place in the body
     kind: str  # "ends", "table" or "not"
-    pattern: tuple  # which of its data arguments are ground by then
+    pattern: tuple  # which of its data arguments are ground by then, and used
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +73,8 @@ class Finiteness:
     def rules(self, key, pattern):
         """The rules to fill a table for this state by, or None if not proved finite.
 
+        There are none, which is not None, if no clause can prove ``key``.
+
         A goal with arguments, none of them ground, is refused: another goal may
         yet say which of its answers are wanted.
         """
@@ -78,6 +82,16 @@ class Finiteness:
             return None
         found = self._decide((key, pattern))
         return found.rules if found else None
+
+    def usable(self, key, pattern):
+        """What to fill a table by, for a goal with these arguments ground.
+
+        ``pattern`` itself if that is proved finite, or else the most ground of
+        those that leave some of it aside, or None.  Knowing more changes the
+        order of goals, and can spoil a proof: then a table for less is filled,
+        and what is known picks from its answers.
+        """
+        return next((p for p in _weaker(pattern) if self.rules(key, p) is not None), None)
 
     def _decide(self, root):
         allowance = self.database.call_set().allowance
@@ -107,6 +121,14 @@ class Finiteness:
             raise _Needs(state)
         return self._decided[state]
 
+    def lower_usable(self, key, pattern):
+        """Like ``usable``, for a lower component: ``(pattern, what was decided)``."""
+        for weaker in _weaker(pattern):
+            found = self.lower((key, weaker))
+            if found:
+                return weaker, found
+        return None
+
     def component(self, key):
         if key not in self._component:
             try:
@@ -115,6 +137,20 @@ class Finiteness:
             except TooMany:
                 raise _Refused from None
         return self._component.get(key, frozenset([key]))
+
+
+def _weaker(pattern):
+    """``pattern``, then those that leave some of it aside, but not all of it.
+
+    The most ground come first, and of those the ones that keep earlier
+    arguments, as the output is last.
+    """
+    known = [i for i, ground in enumerate(pattern) if ground]
+    kept = (
+        chosen for count in range(len(known) - 1, 0, -1) for chosen in combinations(known, count)
+    )
+    others = (tuple(i in chosen for i in range(len(pattern))) for chosen in kept)
+    return islice(chain([pattern], others), MAX_WEAKER)
 
 
 def _depths(term):
@@ -235,9 +271,9 @@ class _Clause:
             if self.goals[i].key in self.exploration.component:
                 return Step(i, "table", patterns[i]), None
         for i in useful:
-            found = self.exploration.finiteness.lower((self.goals[i].key, patterns[i]))
+            found = self.exploration.finiteness.lower_usable(self.goals[i].key, patterns[i])
             if found:
-                return Step(i, "table", patterns[i]), found.gains
+                return Step(i, "table", found[0]), found[1].gains
         # Last of all, goals that end though nothing is known of them: once more
         # is known, they may leave more of their own arguments ground.
         for i in waiting:
@@ -255,10 +291,10 @@ class _Clause:
                 raise _Refused
             if not all(pattern):
                 return None
-            lower = self.exploration.finiteness.lower
-            if self.calls.terminates(goal.key, pattern) or lower((goal.key, pattern)):
+            if self.calls.terminates(goal.key, pattern):
                 return Step(i, "not", pattern), None
-            return None
+            found = self.exploration.finiteness.lower_usable(goal.key, pattern)
+            return (Step(i, "not", found[0]), None) if found else None
         if not self.calls.terminates(goal.key, pattern):
             return None
         step = Step(i, "ends", pattern)
