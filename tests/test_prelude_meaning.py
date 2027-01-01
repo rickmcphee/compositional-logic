@@ -16,13 +16,15 @@ RENAMED = {"minus": "sub", "zipwith": "zipWith"}  # to the snapshot's names
 
 # Predicates given another meaning, or added, since the snapshot.  The queries
 # in programs/prelude/prelude.test cover what they do.  See
-# docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md.
+# docs/superpowers/specs/2026-12-30-builtin-prelude-split-design.md, and for
+# splitby and joinby 2027-01-01-text-design.md.
 CHANGED = {"div", "quot", "min", "max", "samelength", "reverse", "perm"}
 CHANGED |= {"prefix", "suffix", "ordered", "star"}
 # Left the prelude for a program, unchanged, so the snapshot still checks them.
 MOVED = {"shorter", "longer"}
 LUP = Path(__file__).parents[1] / "programs" / "lup" / "lup.clp"
 ADDED = {"top", "test", "inl", "inr", "dom", "ran", "either", "under", "segment"}
+ADDED |= {"splitby", "joinby"}
 
 
 def _name(const):

@@ -70,7 +70,7 @@ def test_segment_backwards():
     assert {show(answer["P"]) for answer in search} == {"[]", "[1]", "[2]", "[1,2]"}
 
 
-@pytest.mark.parametrize("name", ["test", "top"])
+@pytest.mark.parametrize("name", ["test", "top", "splitby", "joinby"])
 def test_new_names_are_reserved(tmp_path, name):
     path = tmp_path / "p.clp"
     path.write_text(f"{name} a b\n", encoding="utf-8")

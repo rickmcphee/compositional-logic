@@ -113,6 +113,20 @@ wrap A = [A]                                    % one-element list
 append ([],Y) = Y
 append (A:X,Y) = A:Z if append (X,Y) = Z
 
+% The lists of Ws in a row, with C between each two:  joinby ' '  makes a line
+% of words.  Run backwards under prolog, it finds every answer and then does
+% not finish.
+joinby C [] = []
+joinby C [W] = W
+joinby C (V:W:Ws) = X if joinby C (W:Ws) = Y, append (V,C:Y) = X
+
+% The parts of X between one C and the next.  C must be known, and so must X or
+% its parts.  Two Cs together have an empty part between them, so joinby gives
+% back the X that was split.
+splitby C [] = [[]]
+splitby C (C:X) = []:Ws if splitby C X = Ws
+splitby C (A:X) = (A:W):Ws if not (id A C), splitby C X = W:Ws
+
 % Not  perm == map top && permute:  under the fair strategy the extra step
 % makes the first answer of  (ordered . perm) [2,1,4,3,6,5] = Y  take 5234
 % resolutions instead of 2453.

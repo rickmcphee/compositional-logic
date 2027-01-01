@@ -30,6 +30,11 @@ OVER_LIMIT = {
     ("paragraph", 'paragraph 6 ["aaa","bb","cc","ddddd"] = P'),
     ("paragraph", 'paragraph 6 ["aaa","bb","cc","ddddd"] = [["aaa","bb"],["cc"],["ddddd"]]'),
     ("paragraph", 'paragraph 6 ["to","be"] = P'),
+    (
+        "paragraph",
+        "splitby ' ' \"the quick brown fox\" = Ws, paragraph 10 Ws = P, "
+        "(joinby '\\n' . map (joinby ' ')) P = T",
+    ),
     ("parser", 'expr "2+(4-1)*3" V []'),
     ("parser", 'expr "7" V []'),
     ("parser", 'expr X (add (num "2") (num "3")) []'),

@@ -54,6 +54,38 @@ def linked(items):
     return term
 
 
+def character(char):
+    """The constant for one character.
+
+    Its name includes the quotes, which no name in source can, so ``'a'`` is not
+    ``a`` and ``'z'`` is not zero.
+    """
+    return Const(f"'{char}'")
+
+
+# What may follow a backslash in a string or a character, and what the two are.
+ESCAPES = {"n": "\n", "t": "\t", '"': '"', "'": "'", "\\": "\\"}
+
+
+def unescape(token):
+    """The characters between the quotes of ``token``."""
+    chars = iter(token[1:-1])
+    found = []
+    for char in chars:
+        if char == "\\":
+            escape = next(chars)  # the lexer pairs every backslash
+            if escape not in ESCAPES:
+                known = r"""write \n, \t, \", \' or \\"""
+                raise ParseError(token.line, f"unknown escape `\\{escape}`; {known}")
+            char = ESCAPES[escape]
+        found.append(char)
+    return found
+
+
+def is_character(term):
+    return isinstance(term, Const) and term.name.startswith("'")
+
+
 def operator(token):
     """The predicate that ``$name`` stands for."""
     return Const(token[1:].strip())
@@ -64,6 +96,8 @@ def is_data_head(head, definition, output):
     predicate, args = spine(head)
     # Written as a number or a list, rather than by the name `z`, `cons` or `nil`.
     if predicate is ZERO or predicate is CONS or predicate is NIL:
+        return True
+    if is_character(predicate):
         return True
     if predicate.name == "cons":
         # ``cons`` is also a prelude relation, so ``cons L M`` may be a fact about it.
@@ -79,7 +113,7 @@ def check_head(line, head, definition, output):
         advice = f"name the predicate, as in `{MARKERS[predicate.name].name} (M,N)`"
         raise ParseError(line, f"arithmetic cannot head a clause; {advice}")
     if is_data_head(head, definition, output):
-        raise ParseError(line, "a number, a tuple or a list cannot head a clause")
+        raise ParseError(line, "a number, a character, a tuple or a list cannot head a clause")
     if output is not None and isinstance(head, Const):
         advice = "write `==` to define it, or give a fact about it without `=`"
         raise ParseError(line, f"a bare name cannot take `=`; {advice}")
@@ -185,10 +219,10 @@ class Builder(Transformer):
         return plus(int(token), ZERO)
 
     def string(self, token):
-        return linked([Const(char) for char in token[1:-1]])
+        return linked([character(char) for char in unescape(token)])
 
     def char(self, token):
-        return Const(token[1])
+        return character(*unescape(token))
 
     def pair(self, *parts):
         *firsts, term = parts
@@ -228,6 +262,9 @@ ADVICE = {
     "EQUAL": EQUALS,
     **dict.fromkeys(("STAR", "PLUS"), POSTFIX),
     "ARROW": "write `if` for a rule, not `:-`",
+    '"': r"close the quote on its own line, and write `\\` for a backslash",
+    "'": r"put one character between single quotes, and write `\\` for a backslash",
+    "\\": r"write `\\` for a backslash in a string or a character",
     "ADD": "`+` and `-` go between two terms, and there are no negative numbers",
 }
 
@@ -244,7 +281,8 @@ def explain(error, query):
     advice = COMPARES.format(COMPARISONS[found]) if kind == "COMPARE" else ADVICE.get(kind)
     if query and kind == "IF":  # a program's clause may have one, so only a query is told
         advice = "`if` belongs in a program's clause, not a query"
-    return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
+    shown = repr(found).replace("\\\\", "\\")  # a backslash as it was written
+    return f"unexpected {shown}" + (f"; {advice}" if advice else "")
 
 
 def parse(parser, text):
