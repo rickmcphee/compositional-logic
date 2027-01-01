@@ -158,11 +158,12 @@ The first reads: a child of my parent, and not me.
 | `(A,B,C)` | `(A,(B,C))`, which is not `((A,B),C)` |
 | `3` | `s (s (s z))` |
 | `"abc"` | `['a','b','c']` |
-| `'a'` | the character `a`, the same as the constant `a` |
+| `'a'` | the character `a`, which is not the constant `a` |
+| `\n`, `\t`, `\"`, `\'`, `\\` | in a string or a character: a line break, a tab, `"`, `'`, `\` |
 
-Answers are printed with the same brackets. A character that is not a name
-prints in quotes, so `"a7"` prints as `[a,'7']`. A list with an unknown tail prints
-as `1:2:Y`, and a number with an unknown part as `Y+2`.
+Answers are printed with the same brackets. A list of characters prints as a
+string, except that `""` prints as `[]`, which is the same term. A list with an
+unknown tail prints as `1:2:Y`, and a number with an unknown part as `Y+2`.
 
 ### Negation
 
@@ -200,9 +201,9 @@ The prelude is two files, both loaded before every program.
 [`builtin.clp`](src/logic/builtin.clp) holds what needs facts, rules or several
 clauses, and [`prelude.clp`](src/logic/prelude.clp) holds what is a single `==`
 definition made from those. Between them they cover arithmetic (`add`, `mul`,
-`leq`, ...), lists (`append`, `map`, `filter`, `foldr`, `member`, ...) and
-combinators (`id`, pairs, `~`, `.`, `||`, `&&`, `|`, `*`, `test`, `dom`,
-`either`, `under`, `minimum`, ...).
+`leq`, ...), lists (`append`, `map`, `filter`, `foldr`, `member`, ...), text
+(`splitby`, `joinby`) and combinators (`id`, pairs, `~`, `.`, `||`, `&&`, `|`,
+`*`, `test`, `dom`, `either`, `under`, `minimum`, ...).
 
 A relation on data has one input and one output, so several of either travel as
 a tuple. A higher-order relation takes its relations and settings first, then

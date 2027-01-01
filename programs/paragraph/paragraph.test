@@ -11,12 +11,12 @@
 
 % One word that just fills the line.
 ?- paragraph 2 ["to"] = P
-%= P = [[[t,o]]]
+%= P = [["to"]]
 %= no
 
 % "to be" is five wide, so it fits on one line of six.
 ?- paragraph 6 ["to","be"] = P
-%= P = [[[t,o],[b,e]]]
+%= P = [["to","be"]]
 %= no
 
 % No words, no lines.
@@ -32,16 +32,24 @@
 % of 0 and 4, cost 16.  Gaps of 3 and 1 cost only 10.
 %! --strategy prioritized
 ?- paragraph 6 ["aaa","bb","cc","ddddd"] = P
-%= P = [[[a,a,a]],[[b,b],[c,c]],[[d,d,d,d,d]]]
+%= P = [["aaa"],["bb","cc"],["ddddd"]]
 %= no
 
 % The same under prolog.  Under fair it does not finish within the limit.
 %! --strategy prolog
 ?- paragraph 6 ["aaa","bb","cc","ddddd"] = P
-%= P = [[[a,a,a]],[[b,b],[c,c]],[[d,d,d,d,d]]]
+%= P = [["aaa"],["bb","cc"],["ddddd"]]
 %= no
 
 % So the line-by-line answer is rejected.
 %! --strategy prioritized
 ?- paragraph 6 ["aaa","bb","cc","ddddd"] = [["aaa","bb"],["cc"],["ddddd"]]
+%= no
+
+% From text to text. "the quick" and "brown fox" are both nine wide, and any
+% other way to fill lines of ten takes more lines and leaves more space.  Under
+% fair it does not finish within the limit.
+%! --strategy prioritized
+?- splitby ' ' "the quick brown fox" = Ws, paragraph 10 Ws = P, (joinby '\n' . map (joinby ' ')) P = T
+%= Ws = ["the","quick","brown","fox"], P = [["the","quick"],["brown","fox"]], T = "the quick\nbrown fox"
 %= no

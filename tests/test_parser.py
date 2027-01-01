@@ -4,7 +4,7 @@ import pytest
 from lark import Lark
 
 import logic.parser
-from logic.parser import ParseError, parse_program, parse_query
+from logic.parser import ParseError, character, linked, parse_program, parse_query
 from logic.printer import show
 from logic.terms import Const, Var, app, equal, spine
 
@@ -165,15 +165,15 @@ def test_printing_style(written, printed):
 @pytest.mark.parametrize(
     "text, printed",
     [
-        ("ab", "[a,b]"),
-        ("A", "['A']"),
-        ("7", "['7']"),
-        (" ", "[' ']"),
-        ("+", "['+']"),
-        ("a,B 7%", "[a,',','B',' ','7','%']"),
-        ("'", "[''']"),
-        ("[", "['[']"),
-        ("_!", "['_','!']"),
+        ("ab", '"ab"'),
+        ("A", '"A"'),
+        ("7", '"7"'),
+        (" ", '" "'),
+        ("+", '"+"'),
+        ("a,B 7%", '"a,B 7%"'),
+        ("'", '"\'"'),
+        ("[", '"["'),
+        ("_!", '"_!"'),
         ("", "[]"),
     ],
 )
@@ -181,6 +181,102 @@ def test_characters_print_so_that_they_read_back(text, printed):
     term = argument(f'"{text}"')
     assert show(term) == printed
     assert equal(argument(printed), term)
+
+
+@pytest.mark.parametrize(
+    "left, right, same",
+    [
+        ("'a'", "a", False),
+        ("'z'", "0", False),
+        ("'+'", "'-'", False),
+        ('"ab"', "['a','b']", True),
+        ('"ab"', "[a,b]", False),
+        ('""', "[]", True),
+    ],
+)
+def test_a_character_is_only_itself(left, right, same):
+    assert equal(argument(left), argument(right)) is same
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '"jazz"',
+        "'a'",
+        "['a',X]",
+        "['a',a,0]",
+        "'a':'b':Y",
+        '["to","be"]',
+        "('a',\"b\")",
+        "f 'a' \"b\"",
+    ],
+)
+def test_text_prints_as_written(text):
+    assert show(argument(text)) == text
+
+
+def test_a_long_string_parses_and_prints():
+    text = '"' + "ab" * 25_000 + '"'
+    assert show(argument(text)) == text
+
+
+@pytest.mark.parametrize(
+    "written, char", [(r"\n", "\n"), (r"\t", "\t"), (r"\"", '"'), (r"\'", "'"), (r"\\", "\\")]
+)
+def test_escapes(written, char):
+    assert equal(argument(f"'{written}'"), character(char))
+    text = linked([character("a"), character(char), character("b")])
+    assert equal(argument(f'"a{written}b"'), text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        r'"a\nb"',
+        r'"a\tb"',
+        r'"a\\"',
+        r'"\\n"',
+        r'"\"q\""',
+        '"isn\'t"',
+        r"'\''",
+        "'\"'",
+        r"'\n'",
+        r"'\\'",
+    ],
+)
+def test_escapes_print_as_written(text):
+    assert show(argument(text)) == text
+
+
+def test_an_unescaped_quote_character_still_reads():
+    assert equal(argument("'''"), character("'"))
+
+
+@pytest.mark.parametrize("text", [r'p "a\b"', r"p '\q'"])
+def test_an_unknown_escape_names_the_ones_there_are(text):
+    with pytest.raises(ParseError, match=r"line 2: .*\\n, \\t, \\\", \\' or \\\\"):
+        parse_program("q a\n" + text)
+
+
+@pytest.mark.parametrize("text", [r'p "a\"', r"p '\'"])
+def test_a_backslash_before_the_closing_quote(text):
+    with pytest.raises(ParseError, match=r"line 2: .*`\\\\` for a backslash"):
+        parse_program("q a\n" + text)
+
+
+def test_a_stray_backslash_is_shown_as_written():
+    # The quotes pair up wrongly here, so the lexer stops at the second backslash.
+    with pytest.raises(ParseError) as error:
+        parse_program(r'p ["\","\"]')
+    assert str(error.value) == (
+        r"line 1: unexpected '\'; write `\\` for a backslash in a string or a character"
+    )
+
+
+def test_an_escape_hides_no_comment_or_clause_end():
+    first, second = parse_program('p "5\\" %."\nq a')
+    assert show(first.head) == r'p "5\" %."'
+    assert show(second.head) == "q a"
 
 
 def test_a_quoted_character_can_be_applied():
