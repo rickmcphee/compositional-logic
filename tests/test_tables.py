@@ -146,6 +146,47 @@ def test_a_last_goal_keeps_its_arguments_apart(clause, expected, order):
         assert ask(program, "p a Y Z", order) == (expected, "no")
 
 
+def switches(count):
+    """Each switch can be flicked, so there are ``2 ** count`` states."""
+
+    def state(first, at):
+        rest = iter(f"S{i}" for i in range(count) if i != at)
+        return "(" + ",".join(first if i == at else next(rest) for i in range(count)) + ")"
+
+    program = "\n".join(
+        f"flick {state(a, i)} = {state(b, i)}" for i in range(count) for a, b in ("01", "10")
+    )
+    return load_text(program, prelude=True), "(" + ",".join("0" * count) + ")"
+
+
+def test_a_table_is_filled_only_as_far_as_it_is_needed(order):
+    """One flick away, among 65,536 states."""
+    database, off = switches(16)
+    near = off.replace("0", "1", 1)
+    for query, found in ((f"flick* {off} {near}", 1), (f"not (flick* {off} {near})", 0)):
+        search = Search(database, parse_query(query), order=order, limit=1000)
+        assert len(list(search)) == found  # and then it ends
+    some = iter(Search(database, parse_query(f"flick* {off} Y"), order=order, limit=1000))
+    assert len({show(next(some)["Y"]) for _ in range(5)}) == 5
+
+
+def test_a_table_goes_on_from_where_it_was_left(order):
+    found = {f"Y = {node}" for node in "abcd"}
+    assert ask(DOUBLE, "path a b, path a Y", order) == (found, "no")
+    assert ask(DOUBLE, "path b a, path a Y, not (path d Y)", order) == (found, "no")
+    program = DOUBLE + "both X Y if path X Z, path Z X, not (not (path X Y)), path X Y"
+    assert ask(program, "both a Y", order) == (found, "no")
+
+
+def test_tables_left_half_filled_can_need_each_other(order):
+    """``hop c`` needs ``hop a``, which was left when it had found ``d``."""
+    program = EDGES + "hop X Y if edge X Y\nhop X Y if hop X Z, hop Z W, edge W Y"
+    search = Search(load_text(program, prelude=True), parse_query("hop a d, hop c Y"), order=order)
+    # an odd number of edges: round the cycle from c to a, b, c, or to d
+    assert {show(answer["Y"]) for answer in search} == {"a", "d", "b", "c"}
+    assert not search.stuck and all(table.finished for table in search.tables)
+
+
 def test_all_proofs_uses_no_tables():
     assert ask(DOUBLE, "path d a", all_proofs=True, limit=300)[1] == "gave up"
 

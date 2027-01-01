@@ -14,7 +14,12 @@ def _plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-_REASONS = {"ends": "proved to terminate", "table": "from its table", "fair": "fair step"}
+_REASONS = {
+    "ends": "proved to terminate",
+    "table": "from its table",
+    "last": "last goal, in the same table",
+    "fair": "fair step",
+}
 
 
 def _tracer(out):

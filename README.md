@@ -330,8 +330,9 @@ deeper as calls and answers go round. It has limits:
   [`jugs.clp`](programs/jugs/jugs.clp).
 - A predicate that calls its own negation is not tabled.
 
-The first answer comes when the table is full, and a finite table may still be
-large. `--show-calls` lists what was tabled.
+A table is filled only as far as the query needs, so the first answers, and a `yes`
+or a failing `not`, do not wait for all of it. Finding every answer does, and a
+finite table may still be large. `--show-calls` lists what was tabled.
 
 ## Development
 

@@ -180,6 +180,15 @@ def test_trace_shows_which_goal_is_taken_and_why(analysed):
     assert "take: spin A  (fair step)\n" in out
 
 
+def test_trace_tells_a_last_goal_from_one_with_a_table(tmp_path):
+    path = tmp_path / "w.clp"
+    path.write_text("e a b\np X Y if e X Z, p Z Y\np X Y if p X Z, e Z Y\np X X\n")
+    out = io.StringIO()
+    cli.main([str(path), "--no-prelude", "--trace"], io.StringIO("p a b.\n"), out)
+    assert "    take: p b b  (last goal, in the same table)\n" in out.getvalue()
+    assert "    take: p a b  (from its table)\n" not in out.getvalue()
+
+
 def test_trace_indents_the_inside_of_a_negation(analysed):
     _, out = analysed("not (join [a] nil []).\n", "--trace")
     assert "\n  take: not (join [a] [] [])  (proved to terminate)\n" in out

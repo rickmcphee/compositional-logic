@@ -137,8 +137,10 @@ answer. So `path a (f X)` uses the table for `path a Y`.
 
 - A table is filled in its own search, on the engine's explicit stack.
 - One search fills the tables of one component. A goal in a lower component
-  gets its own search, and is finished first. This is what stops `not` from
-  seeing an unfinished table.
+  gets its own search. This is what lets `not` wait until its table is finished.
+- That search is left as soon as it has a new answer for the goal that wanted
+  it, and goes on if more are needed. So a proof that is soon found is soon used,
+  however large the table would be.
 - Inside a search, a goal waiting on a table resumes for each answer the table
   has or later gets. The tables are finished when no work is left.
 - A goal inside a table that is known to end runs as it does outside one.

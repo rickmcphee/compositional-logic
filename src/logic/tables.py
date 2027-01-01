@@ -17,7 +17,7 @@ class Table:
         self.known = known  # those arguments, and None for each of the others
         self.answers = []  # each the values of all the arguments, and ground
         self.waiting = []  # searches that have used every answer there is so far
-        self.opened = False  # some search is filling it, or has
+        self.filler = None  # the search that is filling it, once begun
         self.finished = False
         self.stuck = False  # some branch could not go on, so answers may be missing
         self._met = set()
@@ -31,7 +31,7 @@ class Table:
         return True
 
     def finish(self, stuck):
-        self.finished, self.stuck, self.waiting = True, stuck, []
+        self.finished, self.stuck, self.waiting, self.filler = True, stuck, [], None
 
 
 class Tables:
@@ -42,8 +42,8 @@ class Tables:
         self._made = {}
 
     def __iter__(self):
-        """The finished ones."""
-        return (table for table in self._made.values() if table.finished)
+        """Those begun, whether or not they were finished."""
+        return (table for table in self._made.values() if table.finished or table.filler)
 
     def find(self, key, pattern, args):
         """The table for a goal, made if there is none yet."""

@@ -18,10 +18,12 @@ stack, so nothing here recurses.
 
 A table is filled by a search of its own, which follows the rules found by
 ``analysis.finiteness``.  That search fills every table of the predicates that
-call each other, and a goal that needs more answers waits there for them.  When
-nothing is left to do, all its tables are finished, and only then does any other
-search read them.  The rules let ``not`` ask only about predicates that do not
-call back, so ``not`` never sees a table that may still grow.
+call each other, and a goal that needs more answers waits there for them.  It is
+left as soon as it has an answer for the goal that wanted it, and goes on from
+there if that is not enough; so one answer does not cost all of them.  When
+nothing is left to do, all its tables are finished.  The rules let ``not`` ask
+only about predicates that do not call back, and ``not G`` succeeds only once the
+search for ``G``, and any table it reads, has nothing left to do.
 
 A search drops a query it has explored before, up to the names of variables, so
 going round a cycle ends.  That loses nothing: the first one finds, or will
@@ -85,8 +87,18 @@ class _Frame:
         self.continuation = continuation  # resumes if this search fails
         self.component = component  # the predicates whose tables it fills, if any
         self.tables = []  # those tables
+        self.wanted = None  # the one to be left for, when it has another answer
         self.stuck = False
         self.explored = set()  # keys of the queries met; not shared with any other search
+
+    def absorb(self, other):
+        """Take over the tables, and the work, of a search that was left."""
+        for table in other.tables:
+            table.filler = self
+        self.tables += other.tables
+        self.frontier.extend(other.frontier)
+        self.explored |= other.explored  # each belongs to one table, so none clash
+        self.stuck = self.stuck or other.stuck
 
 
 class Database:
@@ -161,7 +173,8 @@ class Search:
     ):
         """``trace(depth, goals, index, why)`` is told of each goal chosen.
 
-        ``why`` is "ends" or "table" for what was proved of it, or "fair".
+        ``why`` is "ends" or "table" for what was proved of it, or "fair"; or "last"
+        for the last goal of a rule, when its answers go to the same table.
 
         With ``all_proofs`` an answer is given once for each proof, a query met
         before is explored again, and no tables are used.
@@ -183,7 +196,7 @@ class Search:
         self.resolutions = 0
         self.fair_steps = 0  # resolutions of goals not known to terminate
         self.stuck = False  # some branch had only goals that could not be run
-        self.tables = ()  # those filled so far
+        self.tables = ()  # those begun so far
 
     def _choose(self, goals):
         """``(index of the next goal or None, why it was chosen)``."""
@@ -218,7 +231,7 @@ class Search:
 
     def _open(self, frame, table, keys, number):
         """Start filling a table in ``frame``.  Gives the next unused variable number."""
-        table.opened = True
+        table.filler = frame
         frame.tables.append(table)
         args = tuple(
             Var("_", number + i) if known is None else known for i, known in enumerate(table.known)
@@ -276,7 +289,6 @@ class Search:
                 found = literal(goal, positions())
                 if node.clause < len(table.answers):
                     self._spend("table")
-                    put_back(replace(node, clause=node.clause + 1))
                     subst = match(found.args, table.answers[node.clause])
                     if subst is not None:
                         rest = node.goals[: node.selected] + node.goals[node.selected + 1 :]
@@ -287,17 +299,28 @@ class Search:
                                 filling=filling,
                             )
                         )
+                    if subst is None or not goal.ground:  # else one answer is enough
+                        later = replace(node, clause=node.clause + 1)
+                        if breadth and not table.finished:
+                            frame.frontier.append(later)  # what it has found goes first
+                        elif breadth or subst is None:
+                            put_back(later)
+                        else:
+                            frame.frontier.insert(-1, later)
                 elif table.finished:
                     if table.stuck:
                         frame.stuck = True
                         self.stuck = self.stuck or len(frames) == 1
-                elif table.key in frame.component:
+                elif table.filler is frame:
                     table.waiting.append(node)
                 else:
                     put_back(node)
-                    component = self.database.finiteness().component(table.key)
-                    frames.append(_Frame([], component=component))
-                    number = self._open(frames[-1], table, keys, number)
+                    if table.filler is None:
+                        component = self.database.finiteness().component(table.key)
+                        filler = _Frame([], component=component)
+                        number = self._open(filler, table, keys, number)
+                    table.filler.wanted = table
+                    frames.append(table.filler)
                 continue
 
             filling = node.filling
@@ -319,24 +342,30 @@ class Search:
                         if table.add(head, keys.key(head)):
                             frame.frontier.extend(table.waiting)
                             table.waiting.clear()
+                            if table is frame.wanted:
+                                frames.pop()
                         continue
                     step = rule.steps[filling.step]
                     goal = node.answer[size + step.goal]
                     after = replace(filling, step=filling.step + 1)
                     node = _Node((goal,), node.answer, filling=after)
                     if step.kind == "table":
-                        if self.trace is not None:
-                            self.trace(len(frames) - 1, node.goals, 0, "table")
                         found = literal(goal, positions())
-                        if found.key in frame.component:
-                            last = after.step == len(rule.steps)
-                            if last and passes_on(head, table, found.args, step.pattern):
-                                call = found.key, step.pattern, found.args
-                                number = self._run_rules(frame, table, head, call, keys, number)
-                                continue
+                        ours = found.key in frame.component
+                        last = ours and after.step == len(rule.steps)
+                        last = last and passes_on(head, table, found.args, step.pattern)
+                        if self.trace is not None:
+                            self.trace(len(frames) - 1, node.goals, 0, "last" if last else "table")
+                        if last:
+                            call = found.key, step.pattern, found.args
+                            number = self._run_rules(frame, table, head, call, keys, number)
+                            continue
                         wanted = tables.find(found.key, step.pattern, found.args)
-                        if found.key in frame.component and not wanted.opened:
-                            number = self._open(frame, wanted, keys, number)
+                        if ours and not wanted.finished:
+                            if wanted.filler is None:
+                                number = self._open(frame, wanted, keys, number)
+                            elif wanted.filler is not frame:
+                                frame.absorb(wanted.filler)
                         node = replace(node, table=wanted)
                     frame.frontier.append(node)
                 elif len(frames) > 1:
@@ -380,9 +409,9 @@ class Search:
             if node.clause + 1 < len(clauses):
                 put_back(replace(node, selected=index, clause=node.clause + 1, why=why))
 
-            number += 1
             entry = clauses[node.clause]
             clause_head, body = _rename(entry, number)
+            number += 1
             target = goal
             if entry[0].definition:
                 # The head takes its own arguments; the body takes the rest.

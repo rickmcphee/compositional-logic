@@ -46,8 +46,9 @@ Run all four checks before saying work is done. CI runs the same ones.
   from the thesis use it.
 - Only a goal proved to have finitely many subgoals and answers is tabled. When
   in doubt it is not.
-- A table is filled by the order the analysis found, in a search of its own, and
-  is finished before anything outside that search, or any `not`, reads it.
+- A table is filled by the order the analysis found, in a search of its own,
+  which may be left and gone on with. `not G` succeeds only once every table it
+  reads is finished.
 - Resolutions are counted per clause tried; `tests/test_thesis.py` pins counts.
 - When code and thesis disagree, say so; do not silently change what a program
   means.
