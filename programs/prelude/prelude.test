@@ -333,3 +333,78 @@
 %= X = 2
 %= X = 1
 %= X = 0
+
+% Splitting text at each space.
+?- splitby ' ' "to be" = Ws
+%= Ws = ["to","be"]
+%= no
+
+% The same under prolog.
+%! --strategy prolog
+?- splitby ' ' "to be" = Ws
+%= Ws = ["to","be"]
+%= no
+
+% Four spaces make five parts. Those at the ends and between two spaces are empty.
+?- splitby ' ' " a  b " = Ws
+%= Ws = [[],"a",[],"b",[]]
+%= no
+
+% The same under prolog.
+%! --strategy prolog
+?- splitby ' ' " a  b " = Ws
+%= Ws = [[],"a",[],"b",[]]
+%= no
+
+% No spaces make one part, here an empty one.
+?- splitby ' ' "" = Ws
+%= Ws = [[]]
+%= no
+
+% splitby backwards: the only text with these parts.
+?- splitby ' ' X = ["to","be"]
+%= X = "to be"
+%= no
+
+% The same under prolog.
+%! --strategy prolog
+?- splitby ' ' X = ["to","be"]
+%= X = "to be"
+%= no
+
+% A part never holds the separator, so no text splits into this one.
+?- splitby ' ' X = ["to be"]
+%= no
+
+% The unknown character may be a space. If it is not, `not` must wait for it.
+?- splitby ' ' ['a',X] = Ws
+%= X = ' ', Ws = ["a",[]]
+%= stuck
+
+% Joining lines into a text, with a line break between them.
+?- joinby '\n' ["a","b"] = X
+%= X = "a\nb"
+%= no
+
+% The same under prolog.
+%! --strategy prolog
+?- joinby '\n' ["a","b"] = X
+%= X = "a\nb"
+%= no
+
+% Nothing to join gives the empty text.
+?- joinby ' ' [] = X
+%= X = []
+%= no
+
+% joinby backwards: one part may hold the space, or it may separate two.
+?- joinby ' ' W = "a b"
+%= W = ["a b"]
+%= W = ["a","b"]
+%= no
+
+% Under prolog it finds both and then goes on for ever, so there is no "no".
+%! --strategy prolog
+?- joinby ' ' W = "a b"
+%= W = ["a b"]
+%= W = ["a","b"]

@@ -45,3 +45,11 @@
 %! --strategy prioritized
 ?- paragraph 6 ["aaa","bb","cc","ddddd"] = [["aaa","bb"],["cc"],["ddddd"]]
 %= no
+
+% From text to text. "the quick" and "brown fox" are both nine wide, and any
+% other way to fill lines of ten takes more lines and leaves more space.  Under
+% fair it does not finish within the limit.
+%! --strategy prioritized
+?- splitby ' ' "the quick brown fox" = Ws, paragraph 10 Ws = P, (joinby '\n' . map (joinby ' ')) P = T
+%= Ws = ["the","quick","brown","fox"], P = [["the","quick"],["brown","fox"]], T = "the quick\nbrown fox"
+%= no

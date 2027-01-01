@@ -202,9 +202,9 @@ The prelude is two files, both loaded before every program.
 [`builtin.clp`](src/logic/builtin.clp) holds what needs facts, rules or several
 clauses, and [`prelude.clp`](src/logic/prelude.clp) holds what is a single `==`
 definition made from those. Between them they cover arithmetic (`add`, `mul`,
-`leq`, ...), lists (`append`, `map`, `filter`, `foldr`, `member`, ...) and
-combinators (`id`, pairs, `~`, `.`, `||`, `&&`, `|`, `*`, `test`, `dom`,
-`either`, `under`, `minimum`, ...).
+`leq`, ...), lists (`append`, `map`, `filter`, `foldr`, `member`, ...), text
+(`splitby`, `joinby`) and combinators (`id`, pairs, `~`, `.`, `||`, `&&`, `|`,
+`*`, `test`, `dom`, `either`, `under`, `minimum`, ...).
 
 A relation on data has one input and one output, so several of either travel as
 a tuple. A higher-order relation takes its relations and settings first, then
