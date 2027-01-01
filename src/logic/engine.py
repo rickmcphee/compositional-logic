@@ -97,7 +97,10 @@ class _Frame:
             table.filler = self
         self.tables += other.tables
         self.frontier.extend(other.frontier)
-        self.explored |= other.explored  # each belongs to one table, so none clash
+        # Each key belongs to one table, so none clash.  The larger record is kept, not copied.
+        small, large = sorted((self.explored, other.explored), key=len)
+        large |= small
+        self.explored = large
         self.stuck = self.stuck or other.stuck
 
 
