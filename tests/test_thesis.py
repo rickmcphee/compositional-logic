@@ -16,9 +16,10 @@ reverse (A:X) Y if reverse X Z, append Z (A:nil) Y.
 
 @pytest.mark.parametrize("length, expected", [(5, 126), (10, 1201), (20, 15451)])
 def test_fair_reverse_resolutions(length, expected):
-    """The quartic growth of figure 6.1."""
+    """The quartic growth of figure 6.1.  The thesis explores repeated queries again."""
     query = "reverse (" + "a:" * length + "nil) Y."
-    found = Search(Database(parse_program(NAIVE_REVERSE)), parse_query(query), strategy="fair")
+    database = Database(parse_program(NAIVE_REVERSE))
+    found = Search(database, parse_query(query), strategy="fair", all_proofs=True)
     next(iter(found))
     assert found.resolutions == expected
 

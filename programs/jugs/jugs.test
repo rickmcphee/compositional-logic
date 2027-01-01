@@ -1,0 +1,21 @@
+% The water jugs.  Start with:  logic programs/jugs/jugs.clp
+
+% How can the jug of 4 come to hold exactly 2?  Fill the 3 and pour it over,
+% fill it again and top up the 4, which leaves (4,2); empty the 4 and pour the 2
+% over, for (2,0).  Filling the 3 then gives (2,3).  Every move leaves a jug
+% empty or full, so there is no other.
+?- reaches (0,0) = (2,Y)
+%= Y = 3
+%= Y = 0
+%= no
+
+% The same states, found in another order.
+%! --strategy fair
+?- reaches (0,0) = (2,Y)
+%= Y = 0
+%= Y = 3
+%= no
+
+% So it can never hold 2 while the other holds 2 as well.
+?- reaches (0,0) (2,2)
+%= no

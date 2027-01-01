@@ -39,7 +39,7 @@ def test_counts_every_clause_tried():
 
 
 def test_fair_terminates_where_prolog_loops():
-    program = "loop X if loop X.\nfail a\n"
+    program = "loop X if loop (s X).\nfail a\n"  # never the same goal twice
     with pytest.raises(LimitExceeded):
         list(search(program, "loop X, fail b.", strategy="prolog", limit=1000))
     assert list(search(program, "loop X, fail b.", strategy="fair", limit=1000)) == []

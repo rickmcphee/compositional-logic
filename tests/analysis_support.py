@@ -4,9 +4,10 @@ from itertools import product
 
 from logic.analysis import CallSet
 from logic.analysis.program import clauses_for, components
-from logic.engine import Database
+from logic.engine import Database, LimitExceeded, Search
 from logic.loader import standard_clauses
 from logic.parser import parse_program, parse_query
+from logic.printer import show
 
 T, F = True, False
 
@@ -64,3 +65,15 @@ def callable_(program, goal, prelude=True):
     """May prioritized resolution prefer ``goal``?"""
     database = load_text(program, prelude)
     return database.call_set().is_callable(parse_query(goal)[0])
+
+
+def run(program, query, limit=2000, prelude=False, **options):
+    """``(answers in order, "no", "stuck" or "gave up")``."""
+    search = Search(load_text(program, prelude), parse_query(query), limit=limit, **options)
+    answers = []
+    try:
+        for answer in search:
+            answers.append(", ".join(f"{k} = {show(v)}" for k, v in answer.items()) or "yes")
+    except LimitExceeded:
+        return answers, "gave up"
+    return answers, "stuck" if search.stuck else "no"

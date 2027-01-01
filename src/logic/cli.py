@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from .analysis.callset import least
 from .engine import SPELLINGS, EngineError, LimitExceeded, Search
 from .loader import LoadError, load
 from .parser import ParseError, parse_query
@@ -13,15 +14,22 @@ def _plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
+_REASONS = {
+    "ends": "proved to terminate",
+    "table": "from its table",
+    "last": "last goal, in the same table",
+    "fair": "fair step",
+}
+
+
 def _tracer(out):
-    def trace(depth, goals, index, proved):
+    def trace(depth, goals, index, why):
         indent = "  " * (depth + 1)
         out.write(f"{indent}goals: {', '.join(show(goal) for goal in goals)}\n")
         if index is None:
             out.write(f"{indent}stuck: no goal can be run\n")
         else:
-            why = "proved to terminate" if proved else "fair step"
-            out.write(f"{indent}take: {show(goals[index])}  ({why})\n")
+            out.write(f"{indent}take: {show(goals[index])}  ({_REASONS[why]})\n")
 
     return trace
 
@@ -46,6 +54,10 @@ def _when_proved(layout, patterns):
         return "never proved"
     if not any(patterns[0]):
         return "always proved"
+    return f"proved when {_are_known(layout, patterns)}"
+
+
+def _are_known(layout, patterns):
     ways = []
     for pattern in patterns:
         known = _known(layout, pattern)
@@ -54,7 +66,7 @@ def _when_proved(layout, patterns):
         else:
             ways.append((f"arguments {', '.join(known[:-1])} and {known[-1]}", "are"))
     (first, verb), rest = ways[0], ways[1:]
-    return "proved when " + ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
+    return ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
 
 
 def _predicate(key):
@@ -84,8 +96,17 @@ def _predicate(key):
 
 def _show_calls(search, out):
     database = search.database
+    tabled = {}
+    for table in search.tables:
+        tabled.setdefault(table.key, set()).add(table.pattern)
     for key, patterns in database.call_set().reached(search.asked).items():
-        out.write(f"{_predicate(key)}: {_when_proved(database.layout(key), patterns)}\n")
+        out.write(f"{_predicate(key)}: {_when_proved(database.layout(key), patterns)}")
+        used = least(tabled.get(key, ()))
+        if used:
+            out.write("; tabled")
+            if any(used[0]):
+                out.write(f" when {_are_known((None,) * key[1], used)}")
+        out.write("\n")
 
 
 def _answer_query(search, stdin, out):
@@ -130,6 +151,11 @@ def main(argv=None, stdin=None, stdout=None):
     )
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
+        "--all-proofs",
+        action="store_true",
+        help="give an answer once for each proof, and follow cycles for ever",
+    )
+    arguments.add_argument(
         "--no-prelude", action="store_true", help="do not load the standard prelude"
     )
     arguments.add_argument("--trace", action="store_true", help="print each goal chosen, and why")
@@ -172,6 +198,7 @@ def _query(database, line, options, stdin, out):
             options.search,
             options.limit,
             _tracer(out) if options.trace else None,
+            options.all_proofs,
         )
         _answer_query(search, stdin, out)
     except (ParseError, EngineError, LimitExceeded) as error:
