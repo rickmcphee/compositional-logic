@@ -1,0 +1,47 @@
+% Paragraph formatting.  Start with:  logic programs/paragraph/paragraph.clp
+
+% Every way to cut three words into lines.
+%! --strategy prolog
+?- linesof [a,b,c] = P
+%= P = [[a],[b],[c]]
+%= P = [[a],[b,c]]
+%= P = [[a,b],[c]]
+%= P = [[a,b,c]]
+%= no
+
+% One word that just fills the line.
+?- paragraph 2 ["to"] = P
+%= P = [[[t,o]]]
+%= no
+
+% "to be" is five wide, so it fits on one line of six.
+?- paragraph 6 ["to","be"] = P
+%= P = [[[t,o],[b,e]]]
+%= no
+
+% No words, no lines.
+?- paragraph 6 [] = P
+%= P = []
+%= no
+
+% A word wider than the line fits nowhere.
+?- paragraph 3 ["abcd"] = P
+%= no
+
+% Filling each line in turn gives "aaa bb", "cc", "ddddd", which leaves gaps
+% of 0 and 4, cost 16.  Gaps of 3 and 1 cost only 10.
+%! --strategy prioritized
+?- paragraph 6 ["aaa","bb","cc","ddddd"] = P
+%= P = [[[a,a,a]],[[b,b],[c,c]],[[d,d,d,d,d]]]
+%= no
+
+% The same under prolog.  Under fair it does not finish within the limit.
+%! --strategy prolog
+?- paragraph 6 ["aaa","bb","cc","ddddd"] = P
+%= P = [[[a,a,a]],[[b,b],[c,c]],[[d,d,d,d,d]]]
+%= no
+
+% So the line-by-line answer is rejected.
+%! --strategy prioritized
+?- paragraph 6 ["aaa","bb","cc","ddddd"] = [["aaa","bb"],["cc"],["ddddd"]]
+%= no
