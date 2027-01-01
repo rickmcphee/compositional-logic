@@ -16,3 +16,15 @@
 % Run a fold backwards: which numeral reads as 2?
 ?- natural X = 2
 %= X = inr (inr (inl unit))
+
+% Read off the tips of a tree, here  inr (S,T)  with S the tip 1.
+?- frontier (inr (inl 1,inr (inl 2,inl 3))) = L
+%= L = [1,2,3]
+%= no
+
+% Backwards: every tree with these tips.  The first split puts one or two of them
+% on the left, and the two that are left together make one tree.
+?- frontier T = [1,2,3]
+%= T = inr (inl 1,inr (inl 2,inl 3))
+%= T = inr (inr (inl 1,inl 2),inl 3)
+%= no

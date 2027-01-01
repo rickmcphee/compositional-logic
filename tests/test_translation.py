@@ -38,10 +38,8 @@ OVER_LIMIT = {
     ("prelude", "succ+ 1 3"),
     ("ruby", "rev [1,2,3] = Y"),
     ("ruby", "rubysort [2,3,1] = B"),
-    ("sorting", "msort [4,2,5,1,3] = Y"),
     ("sorting", "qsort X = [1,2,3]"),
     ("sorting", "qsort [4,2,5,1,3] = Y"),
-    ("trees", "frontier T = [1,2,3]"),
 }
 SOURCE_LIMIT = 1000
 TARGET_LIMIT = 300_000  # each goal tries every clause, as they share a predicate

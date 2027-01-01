@@ -17,17 +17,3 @@ qsort (A:X) = Y if
 partition P [] [] []
 partition P (A:X) (A:S) B if A < P, partition P X S B
 partition P (A:X) S (A:B) if A >= P, partition P X S B
-
-% Merge sort.
-msort [] = []
-msort [A] = [A]
-msort (A:B:X) = Y if
-  halve (A:B:X) L R, msort L = SL, msort R = SR, merge SL SR = Y
-
-halve [] [] []
-halve (A:X) (A:L) R if halve X R L
-
-merge [] (B:Y) = B:Y
-merge X [] = X
-merge (A:X) (B:Y) = A:Z if A <= B, merge X (B:Y) = Z
-merge (A:X) (B:Y) = B:Z if B < A, merge (A:X) Y = Z

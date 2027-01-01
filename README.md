@@ -230,10 +230,9 @@ queries to try. The test suite checks every answer in the `.test` files.
 | `lup` | longest up sequence, written as a specification |
 | `paragraph` | breaking words into lines, written as a specification |
 | `parser` | combinator parsing, forwards and backwards |
-| `sorting` | from a sorting specification to quicksort and merge sort |
+| `sorting` | from a sorting specification to insertion sort and quicksort |
 | `relations` | composing relations; "for all" through negation |
-| `cata` | one fold for every datatype |
-| `trees` | tree frontiers, forwards and backwards |
+| `cata` | one fold for every datatype, including tree frontiers, forwards and backwards |
 | `graph` | cycles and left recursion |
 | `jugs` | a puzzle with water jugs, as a closure |
 
