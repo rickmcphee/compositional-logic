@@ -63,6 +63,25 @@ def character(char):
     return Const(f"'{char}'")
 
 
+# What may follow a backslash in a string or a character, and what the two are.
+ESCAPES = {"n": "\n", "t": "\t", '"': '"', "'": "'", "\\": "\\"}
+
+
+def unescape(token):
+    """The characters between the quotes of ``token``."""
+    chars = iter(token[1:-1])
+    found = []
+    for char in chars:
+        if char == "\\":
+            escape = next(chars)  # the lexer pairs every backslash
+            if escape not in ESCAPES:
+                known = r"""write \n, \t, \", \' or \\"""
+                raise ParseError(token.line, f"unknown escape `\\{escape}`; {known}")
+            char = ESCAPES[escape]
+        found.append(char)
+    return found
+
+
 def is_character(term):
     return isinstance(term, Const) and term.name.startswith("'")
 
@@ -200,10 +219,10 @@ class Builder(Transformer):
         return plus(int(token), ZERO)
 
     def string(self, token):
-        return linked([character(char) for char in token[1:-1]])
+        return linked([character(char) for char in unescape(token)])
 
     def char(self, token):
-        return character(token[1])
+        return character(*unescape(token))
 
     def pair(self, *parts):
         *firsts, term = parts
@@ -243,6 +262,8 @@ ADVICE = {
     "EQUAL": EQUALS,
     **dict.fromkeys(("STAR", "PLUS"), POSTFIX),
     "ARROW": "write `if` for a rule, not `:-`",
+    '"': r"close the quote on its own line, and write `\\` for a backslash",
+    "'": r"put one character between single quotes, and write `\\` for a backslash",
     "ADD": "`+` and `-` go between two terms, and there are no negative numbers",
 }
 

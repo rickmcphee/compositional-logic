@@ -1,9 +1,18 @@
 """Turn terms back into source syntax."""
 
-from .parser import is_character
+from .parser import ESCAPES, is_character
 from .terms import App, Const, Var, spine
 
 ZERO, SUCC, NIL, CONS, PAIR = map(Const, ("z", "s", "nil", "cons", "pair"))
+
+ESCAPED = {char: "\\" + escape for escape, char in ESCAPES.items()}
+
+
+def _quoted(quote, characters):
+    """``characters``, constants, between two of ``quote``."""
+    chars = [item.name[1:-1] for item in characters]
+    other = {'"', "'"} - {quote}  # needs no backslash
+    return quote + "".join(c if c in other else ESCAPED.get(c, c) for c in chars) + quote
 
 
 def _peano(term):
@@ -57,12 +66,12 @@ def show(term):
             out.append(f"_{term.name}{term.id}" if term.id else term.name)
             continue
         if isinstance(term, Const):
-            out.append(term.name)  # a character's has its quotes
+            out.append(_quoted("'", [term]) if is_character(term) else term.name)
             continue
         items, tail = _unchain(term, CONS)
         firsts, last = _unchain(term, PAIR)
         if items and tail == NIL and all(map(is_character, items)):
-            parts = ['"', *(item.name[1:-1] for item in items), '"']
+            parts = [_quoted('"', items)]
         elif items and tail == NIL:
             parts = ["[", *_join(",", items, False), "]"]
         elif firsts:

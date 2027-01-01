@@ -64,8 +64,8 @@ OP:       /\$[ \t]*[a-z][A-Za-z0-9_!]*/
 VAR:      /[A-Z][A-Za-z0-9_]*/
 NAME:     /[a-z][A-Za-z0-9_!]*/
 NUMBER:   /[0-9]+/
-STRING:   /"[^"\n]*"/
-CHAR:     /'[^\n]'/
+STRING:   /"(\\.|[^"\\\n])*"/
+CHAR:     /'(\\.|[^\\\n])'/                    // ''' is a quote
 COMMENT:  /%[^\n]*/
 BLANK:    /[ \t\r\n]+/
 
