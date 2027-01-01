@@ -4,9 +4,10 @@ import random
 import tracemalloc
 
 import pytest
+from analysis_support import run
 
 from logic import repeats
-from logic.engine import Database, LimitExceeded, Search
+from logic.engine import Database, Search
 from logic.parser import parse_program, parse_query
 from logic.printer import show
 from logic.repeats import Keys
@@ -147,18 +148,6 @@ def test_the_record_does_not_grow_with_every_list_a_search_builds():
 
     # keeping every list would make this 16 times as much
     assert peak(400) < 8 * peak(100)
-
-
-def run(program, query, limit=2000, **options):
-    """``(answers in order, "no", "stuck" or "gave up")``."""
-    search = Search(Database(parse_program(program)), parse_query(query), limit=limit, **options)
-    answers = []
-    try:
-        for answer in search:
-            answers.append(", ".join(f"{k} = {show(v)}" for k, v in answer.items()) or "yes")
-    except LimitExceeded:
-        return answers, "gave up"
-    return answers, "stuck" if search.stuck else "no"
 
 
 @pytest.mark.parametrize("order", ["depth", "breadth"])

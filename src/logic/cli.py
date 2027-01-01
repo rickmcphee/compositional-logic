@@ -13,15 +13,17 @@ def _plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
+_REASONS = {"ends": "proved to terminate", "table": "from its table", "fair": "fair step"}
+
+
 def _tracer(out):
-    def trace(depth, goals, index, proved):
+    def trace(depth, goals, index, why):
         indent = "  " * (depth + 1)
         out.write(f"{indent}goals: {', '.join(show(goal) for goal in goals)}\n")
         if index is None:
             out.write(f"{indent}stuck: no goal can be run\n")
         else:
-            why = "proved to terminate" if proved else "fair step"
-            out.write(f"{indent}take: {show(goals[index])}  ({why})\n")
+            out.write(f"{indent}take: {show(goals[index])}  ({_REASONS[why]})\n")
 
     return trace
 

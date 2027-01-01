@@ -64,7 +64,7 @@ class TargetSearch(Search):
         for index, goal in enumerate(goals):
             if goal.fun == NOT:
                 if goal.ground:
-                    return index, False
+                    return index, "fair"
                 continue
             predicate, args = spine(goal.arg)
             if isinstance(predicate, Var) or (predicate == NOT and not goal.ground):
@@ -73,8 +73,8 @@ class TargetSearch(Search):
                 raise EngineError("`not` takes exactly one goal")
             if len(args) - self.arity.get(predicate.name, len(args)) > EXTRA:
                 raise TooManyArguments(show(goal.arg))
-            return index, False
-        return None, False
+            return index, "fair"
+        return None, "fair"
 
 
 def outcome(search):

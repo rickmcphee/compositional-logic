@@ -160,7 +160,9 @@ def test_trace_shows_which_goal_is_taken_and_why(analysed):
     _, out = analysed("spin a, join X nil [a].\n.\n", "--trace", "--limit", "20")
     assert "goals: spin a, join X [] [a]\n" in out
     assert "take: join X [] [a]  (proved to terminate)\n" in out
-    assert "take: spin a  (fair step)\n" in out
+    assert "take: spin a  (from its table)\n" in out
+    _, out = analysed("spin A.\n", "--trace", "--limit", "20")
+    assert "take: spin A  (fair step)\n" in out
 
 
 def test_trace_indents_the_inside_of_a_negation(analysed):
