@@ -264,6 +264,15 @@ def test_a_backslash_before_the_closing_quote(text):
         parse_program("q a\n" + text)
 
 
+def test_a_stray_backslash_is_shown_as_written():
+    # The quotes pair up wrongly here, so the lexer stops at the second backslash.
+    with pytest.raises(ParseError) as error:
+        parse_program(r'p ["\","\"]')
+    assert str(error.value) == (
+        r"line 1: unexpected '\'; write `\\` for a backslash in a string or a character"
+    )
+
+
 def test_an_escape_hides_no_comment_or_clause_end():
     first, second = parse_program('p "5\\" %."\nq a')
     assert show(first.head) == r'p "5\" %."'

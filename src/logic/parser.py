@@ -264,6 +264,7 @@ ADVICE = {
     "ARROW": "write `if` for a rule, not `:-`",
     '"': r"close the quote on its own line, and write `\\` for a backslash",
     "'": r"put one character between single quotes, and write `\\` for a backslash",
+    "\\": r"write `\\` for a backslash in a string or a character",
     "ADD": "`+` and `-` go between two terms, and there are no negative numbers",
 }
 
@@ -280,7 +281,8 @@ def explain(error, query):
     advice = COMPARES.format(COMPARISONS[found]) if kind == "COMPARE" else ADVICE.get(kind)
     if query and kind == "IF":  # a program's clause may have one, so only a query is told
         advice = "`if` belongs in a program's clause, not a query"
-    return f"unexpected {found!r}" + (f"; {advice}" if advice else "")
+    shown = repr(found).replace("\\\\", "\\")  # a backslash as it was written
+    return f"unexpected {shown}" + (f"; {advice}" if advice else "")
 
 
 def parse(parser, text):

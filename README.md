@@ -161,10 +161,9 @@ The first reads: a child of my parent, and not me.
 | `'a'` | the character `a`, which is not the constant `a` |
 | `\n`, `\t`, `\"`, `\'`, `\\` | in a string or a character: a line break, a tab, `"`, `'`, `\` |
 
-Answers are printed with the same brackets. A list of
-characters prints as a string, except that `""` prints as `[]`, which is the same
-term. A list with an unknown tail prints as `1:2:Y`, and a number with an unknown
-part as `Y+2`.
+Answers are printed with the same brackets. A list of characters prints as a
+string, except that `""` prints as `[]`, which is the same term. A list with an
+unknown tail prints as `1:2:Y`, and a number with an unknown part as `Y+2`.
 
 ### Negation
 
