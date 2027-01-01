@@ -1,30 +1,30 @@
 % Longest up sequences.  Start with:  logic programs/lup/lup.clp
 
 % A list that is already in order is its own answer.
-?- lupseq [1,2,3] = S
+?- lup [1,2,3] = S
 %= S = [1,2,3]
 %= no
 
 % Two answers of equal length.
-?- lupseq [2,1,3] = S
+?- lup [2,1,3] = S
 %= S = [1,3]
 %= S = [2,3]
 %= no
 
 % The same under fair, which searches depth first and so finds them in turn.
 %! --strategy fair
-?- lupseq [2,1,3] = S
+?- lup [2,1,3] = S
 %= S = [2,3]
 %= S = [1,3]
 %= no
 
 % The thesis example.  "In order" allows repeats, so there are two answers.
 %! --strategy prolog
-?- lupseq [4,5,2,3,5,6,2,7] = S
+?- lup [4,5,2,3,5,6,2,7] = S
 %= S = [4,5,5,6,7]
 %= S = [2,3,5,6,7]
 %= no
 
 % Check a proposed answer instead of searching for one.
-?- lupseq [3,1,2] = [1,2]
+?- lup [3,1,2] = [1,2]
 %= yes

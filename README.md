@@ -21,7 +21,7 @@ logic programs/lup/lup.clp
 ```
 
 ```
-# :- lupseq [2,1,3] = S
+# :- lup [2,1,3] = S
 S = [1,3] ?
 ```
 
@@ -144,7 +144,7 @@ From [`relations.clp`](programs/relations/relations.clp) and
 
 ```
 sibling == parent . ~parent && distinct
-lupseq == minimum longer (ordered . subseq)
+lup == minimum longer (ordered . subseq)
 ```
 
 The first reads: a child of my parent, and not me.

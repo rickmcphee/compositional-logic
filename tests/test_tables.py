@@ -77,9 +77,9 @@ def test_not_inside_a_table_sees_a_finished_one(order):
     assert ask(EDGES + "edge b d\n" + far, "far a Y", order) == ({"Y = b", "Y = d"}, "no")
 
 
-def test_lupseq_keeps_its_two_answers(order):
+def test_lup_keeps_its_two_answers(order):
     database = load(["programs/lup/lup.clp"])
-    search = Search(database, parse_query("lupseq [2,1,3] X"), order=order, limit=20_000)
+    search = Search(database, parse_query("lup [2,1,3] X"), order=order, limit=20_000)
     assert sorted(show(answer["X"]) for answer in search) == ["[1,3]", "[2,3]"]
 
 

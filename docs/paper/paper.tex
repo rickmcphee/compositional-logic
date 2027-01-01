@@ -62,10 +62,10 @@ right side first, the tilde is converse, and \code{\&\&} is intersection. If
 \begin{quote}
 \code{shorter == \~{}length . leq . length}\\
 \code{longer == \~{}shorter}\\
-\code{lupseq == minimum longer (ordered . subseq)}
+\code{lup == minimum longer (ordered . subseq)}
 \end{quote}
 relates a list to its longest subsequences in order. The query
-\code{lupseq [2,1] = S} has two answers, \code{[2]} and \code{[1]}.
+\code{lup [2,1] = S} has two answers, \code{[2]} and \code{[1]}.
 
 The language is a revival of the one in the author's thesis \cite{mcphee00}, whose
 theory is for programs without negation. Definitions with \code{==} and notation
@@ -465,7 +465,7 @@ negation.
 In this section programs are positive. The full prelude is not, as
 \code{filter}, \code{neg}, \code{minimum} and a few others use $\cnot$. So the
 results here and in Theorems~\ref{thm:independence} and~\ref{thm:positive} do not
-cover \code{sibling} and \code{lupseq} from the introduction. By
+cover \code{sibling} and \code{lup} from the introduction. By
 Proposition~\ref{prop:unrelated} we may keep only the clauses that a query can
 reach. If those are positive, the results apply to them.
 
@@ -595,7 +595,7 @@ which Theorem~\ref{thm:negation} does not cover. The results here are for the op
 
 There are 113 distinct queries. The 88 that end within 1000 steps agree. The other
 25 are not compared. They include every query of two programs, on paths in a graph
-and on pouring water, and three of the four for \code{lupseq}.
+and on pouring water, and three of the four for \code{lup}.
 
 A test is not a proof, and this one has limits. Both runs use the same parser,
 unification and search, so it says nothing about those, or about
