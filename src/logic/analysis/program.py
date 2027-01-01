@@ -110,7 +110,7 @@ def clauses_for(database, key, layout=None):
     """
     layout = layout or database.layout
     found = []
-    for head, body in _clauses(database, key):
+    for head, body in specialised(database, key):
         head, body, parts = clause_expander(head, body)
         goals = [literal(goal, database.predicate_positions()) for goal in body]
         for i, goal in enumerate(goals):
@@ -123,14 +123,17 @@ def clauses_for(database, key, layout=None):
 
 def layout(database, key):
     """Which data arguments of ``key`` have parts: those every head splits."""
-    heads = [head for head, _ in _clauses(database, key)]
+    heads = [head for head, _ in specialised(database, key)]
     if not heads or key[1] > MAX_ARITY:
         return (None,) * key[1]
     return layout_of(list(zip(*heads, strict=True)), MAX_ARITY)
 
 
-def _clauses(database, key):
-    """``(head data arguments, body goals)``, as the clauses are written."""
+def specialised(database, key):
+    """``(head data arguments, body goals)`` for each clause that can prove ``key``.
+
+    As the clauses are written, but with the predicates of ``key`` put in.
+    """
     name, shape = key[0], key[2] if len(key) > 2 else None
     arity = key[1] if shape is None else len(shape)
     given = None if shape is None else _rebuild(shape)
@@ -172,7 +175,7 @@ def _specialise(head, body, shape, given):
 
 def _dependencies(database, key):
     positions = database.predicate_positions()
-    keys = (literal(goal, positions).key for _, body in _clauses(database, key) for goal in body)
+    keys = (literal(goal, positions).key for _, body in specialised(database, key) for goal in body)
     return [key for key in keys if key is not None and key[1] <= MAX_ARITY]
 
 
