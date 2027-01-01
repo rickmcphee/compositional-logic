@@ -130,6 +130,21 @@ def test_show_calls_reports_never_and_what_was_depended_on(analysed):
     assert "join/3:" in out
 
 
+def test_show_calls_says_what_was_tabled(analysed):
+    _, out = analysed("spin a.\n", "--show-calls")
+    assert "spin/1: never proved; tabled when argument 1 is known\n" in out
+    _, out = analysed("join X Y [a], spin a.\n", "--show-calls")
+    assert "join/3: proved when argument 1 is known, or argument 3\n" in out
+
+
+def test_show_calls_says_when_something_without_arguments_is_tabled(tmp_path):
+    path = tmp_path / "w.clp"
+    path.write_text("loop if loop\n")
+    out = io.StringIO()
+    cli.main([str(path), "--no-prelude", "--show-calls"], io.StringIO("loop.\n"), out)
+    assert "loop/0: never proved; tabled\n" in out.getvalue()
+
+
 def test_show_calls_after_giving_up(analysed):
     _, out = analysed("spin a.\n", "--show-calls", "--all-proofs", "--limit", "20")
     assert out.index("gave up after 20 resolutions") < out.index("spin/1: never proved")

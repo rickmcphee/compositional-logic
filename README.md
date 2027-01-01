@@ -32,7 +32,7 @@ Enter shows the next answer and `.` stops.
 | `--strategy` | `prioritized` (default; `prioritised` also works), `fair`, `prolog` |
 | `--search` | `breadth` (default with `prioritized`), `depth` (default otherwise) |
 | `--limit` | stop a query after this many resolutions |
-| `--all-proofs` | give an answer once for each proof, as the thesis does |
+| `--all-proofs` | give an answer once for each proof, as the thesis does; no tables |
 | `--trace` | with `prioritized`, print each goal chosen, and why |
 | `--show-calls` | with `prioritized`, print what is proved after each query |
 | `--no-prelude` | do not load the standard prelude |
@@ -234,6 +234,7 @@ queries to try. The test suite checks every answer in the `.test` files.
 | `cata` | one fold for every datatype |
 | `trees` | tree frontiers, forwards and backwards |
 | `graph` | cycles and left recursion |
+| `jugs` | a puzzle with water jugs, as a closure |
 
 ## Status
 
@@ -241,7 +242,7 @@ queries to try. The test suite checks every answer in the `.test` files.
 |---|---|
 | Fair and Prolog-style resolution, negation, command line | done |
 | Dropping repeated queries | done |
-| Tabled resolution (thesis chapter 4), as in this [design](docs/superpowers/specs/2026-12-31-tabling-design.md) | not started |
+| Tables (thesis chapter 4), for goals proved finite, as in this [design](docs/superpowers/specs/2026-12-31-tabling-design.md) | done |
 | Prioritized fair resolution (chapter 5) | done |
 
 Fair resolution is complete for more programs than Prolog's rule, but it can be
@@ -254,8 +255,8 @@ variables. So a search that only comes back to the same queries ends, and each
 answer is given once. It also
 means that `not` succeeds for a goal that only a cycle supports: given just
 `loop if loop`, `not loop` is `yes`. This goes beyond the thesis, and
-`--all-proofs` turns it off. A search whose queries keep growing still never
-ends, as with `path == path . path`, or left recursion under `--strategy prolog`.
+`--all-proofs` turns it off. A search whose queries keep growing is not ended by
+this, as with left recursion under `--strategy prolog`.
 
 What programs mean, and why the translation to ordinary clauses is right, is set
 out in a draft paper in [`docs/paper`](docs/paper/README.md).
@@ -264,8 +265,9 @@ out in a draft paper in [`docs/paper`](docs/paper/README.md).
 
 The default, `--strategy prioritized`, is fair resolution, except that the
 leftmost goal proved to terminate, given which of its arguments are ground, goes first. The
-proof is the termination analysis of chapter 5, made as goals are met. A goal
-that is not proved takes a fair step, so the answers are the same as under
+proof is the termination analysis of chapter 5, made as goals are met. If there is
+none, the leftmost goal that can be [tabled](#tables) goes. Any other goal takes a
+fair step, so the answers are the same as under
 `fair`, though they may come in another order. Where `fair` is stuck on a
 `not`, this may instead find that another goal fails, and answer `no`. The first query that reaches a
 predicate may pause while it is analysed. Some queries that never finish
@@ -281,7 +283,8 @@ $ logic programs/sorting/sorting.clp --show-calls
 After the answers, each predicate the query reached is listed with the arguments
 that must be known (have no variables) for it to be proved, or `never proved`.
 `--trace` shows the pending goals at each choice, which one is taken, and
-whether it was proved or is a fair step. It can be long: add `--limit`.
+whether it was proved, comes from its table or is a fair step. It can be long: add
+`--limit`.
 
 A goal that passes predicates, such as `map succ` or `geq` (which is `~leq`),
 is analysed as a first-order *instance* of its own, listed as `map succ` or
@@ -302,6 +305,33 @@ The analysis is cautious, and these limits show:
 - Analysis has a work budget: a few seconds for one group of mutually recursive
   predicates, and not much more for all that one query leads to. A large group
   is left unproved, and parts of tuples are not then looked at.
+
+### Tables
+
+Some goals never end by themselves, but have only finitely many subgoals and
+answers. With `path == path . path`, `path a = Y` is one: each call to `path` makes
+two more, but there are only so many nodes. Under `prioritized`, such a goal is
+solved once, and its answers are kept in a table and used wherever it comes up
+again. So both of these finish, from [`graph.clp`](programs/graph/graph.clp):
+
+```
+# :- joins a = Y
+# :- not (joins d a)
+```
+
+This needs a proof, made as goals are met, that no argument can get deeper and
+deeper as calls and answers go round. It has limits:
+
+- Some argument must be known: `joins X Y` has no table.
+- `succ* 0 = N` has endlessly many answers, so it has no table and never ends.
+- Some goals are finite for a reason the proof does not see. In
+  `step (M,N+1) = (M+1,N)`, going round `step*` keeps the total the same, but one
+  number grows, so it is not tabled. Stating a limit first can help, as in
+  [`jugs.clp`](programs/jugs/jugs.clp).
+- A predicate that calls its own negation is not tabled.
+
+The first answer comes when the table is full, and a finite table may still be
+large. `--show-calls` lists what was tabled.
 
 ## Development
 

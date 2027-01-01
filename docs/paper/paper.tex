@@ -586,14 +586,16 @@ compares the answers, how often each is found, and the outcome. Each definition 
 cut off at four further arguments, and a query that would need more is an error.
 
 By default the implementation also drops a query that it has already explored, so
-that a search round a cycle can end. That gives each answer once, and lets
+that a search round a cycle can end. Under \code{prioritized} it also solves a goal
+through a table, if it can prove that the goal has finitely many subgoals and
+answers. Both give each answer once, and let
 \code{not} succeed where the search for its goal would go round a cycle for ever,
 which Theorem~\ref{thm:negation} does not cover. The results here are for the option
-\code{-{}-all-proofs}, which turns this off, and so are the tests.
+\code{-{}-all-proofs}, which turns both off, and so are the tests.
 
-There are 105 distinct queries. The 85 that end within 1000 steps agree. The other
-20 are not compared. They include every query of one program, on paths in a graph,
-and three of the four for \code{lupseq}.
+There are 109 distinct queries. The 85 that end within 1000 steps agree. The other
+24 are not compared. They include every query of two programs, on paths in a graph
+and on pouring water, and three of the four for \code{lupseq}.
 
 A test is not a proof, and this one has limits. Both runs use the same parser,
 unification and search, so it says nothing about those, or about
@@ -632,9 +634,10 @@ relations in the language.
 
 \paragraph{Future work.}
 Many natural relational programs do not end when every proof is looked for, such as
-paths in a graph with a cycle. Dropping repeated queries ends some of them. Tabling
-would end more, and an account of it could start from the translation,
-since a table needs to know when two goals are the same. The laws of
+paths in a graph with a cycle. Dropping repeated queries ends some of them, and
+tables end more. The implementation has both, but we have proved nothing about
+them here. An account of them could start from the translation, since a table needs
+to know when two goals are the same. The laws of
 Section~\ref{sec:denotations} could also justify optimisations. We proved nothing
 here about the analysis behind \code{prioritized}.
 

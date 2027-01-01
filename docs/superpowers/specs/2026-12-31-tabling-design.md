@@ -1,6 +1,6 @@
 # Dropping repeats and tabling: design
 
-Status: approved
+Status: built
 
 This is stage 2 of the [core design](2026-12-29-compositional-logic-design.md),
 in two parts. It replaces that design's separate `tabled` strategy.
@@ -142,6 +142,9 @@ answer. So `path a (f X)` uses the table for `path a Y`.
 - Inside a search, a goal waiting on a table resumes for each answer the table
   has or later gets. The tables are finished when no work is left.
 - A goal inside a table that is known to end runs as it does outside one.
+- A last goal whose answers are the calling table's own, as they stand, runs
+  inside that table and gets none of its own. Otherwise `edge+ a = Y` would make
+  a table of every node for every node.
 - Each clause tried and each answer used counts as one resolution, so
   `--limit` still works.
 

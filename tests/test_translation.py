@@ -15,11 +15,15 @@ from logic.printer import show
 # Queries that do not finish within SOURCE_LIMIT resolutions, when every proof is
 # looked for.  Nothing is checked about them here, and the paper says how many.
 OVER_LIMIT = {
+    ("graph", "joins a = Y"),
+    ("graph", "joins d a"),
     ("graph", "not (path d a)"),
     ("graph", "path a = Y"),
     ("graph", "path d a"),
     ("graph", "reaches a = Y"),
     ("graph", "reaches a d"),
+    ("jugs", "reaches (0,0) (2,2)"),
+    ("jugs", "reaches (0,0) = (2,Y)"),
     ("lup", "lupseq [1,2,3] = S"),
     ("lup", "lupseq [2,1,3] = S"),
     ("lup", "lupseq [4,5,2,3,5,6,2,7] = S"),

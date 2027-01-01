@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from .analysis.callset import least
 from .engine import SPELLINGS, EngineError, LimitExceeded, Search
 from .loader import LoadError, load
 from .parser import ParseError, parse_query
@@ -48,6 +49,10 @@ def _when_proved(layout, patterns):
         return "never proved"
     if not any(patterns[0]):
         return "always proved"
+    return f"proved when {_are_known(layout, patterns)}"
+
+
+def _are_known(layout, patterns):
     ways = []
     for pattern in patterns:
         known = _known(layout, pattern)
@@ -56,7 +61,7 @@ def _when_proved(layout, patterns):
         else:
             ways.append((f"arguments {', '.join(known[:-1])} and {known[-1]}", "are"))
     (first, verb), rest = ways[0], ways[1:]
-    return "proved when " + ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
+    return ", or ".join([f"{first} {verb} known", *(way for way, _ in rest)])
 
 
 def _predicate(key):
@@ -86,8 +91,17 @@ def _predicate(key):
 
 def _show_calls(search, out):
     database = search.database
+    tabled = {}
+    for table in search.tables:
+        tabled.setdefault(table.key, set()).add(table.pattern)
     for key, patterns in database.call_set().reached(search.asked).items():
-        out.write(f"{_predicate(key)}: {_when_proved(database.layout(key), patterns)}\n")
+        out.write(f"{_predicate(key)}: {_when_proved(database.layout(key), patterns)}")
+        used = least(tabled.get(key, ()))
+        if used:
+            out.write("; tabled")
+            if any(used[0]):
+                out.write(f" when {_are_known((None,) * key[1], used)}")
+        out.write("\n")
 
 
 def _answer_query(search, stdin, out):
