@@ -208,7 +208,9 @@ Each gets its own implementation plan and pull request.
 Names, data structures, the order answers come out of a table, and how waiting
 goals are stored.
 
-## Still to read
+## Related work
 
-Work on finite answer-set programs restricts the growth of arguments in a
-similar way. It should be read before the paper claims the analysis is new.
+The condition on growth is not new: it is close to the *argument-restricted*
+programs of answer-set programming, applied to one goal. See the
+[research notes](../../research/2027-01-01-finite-programs-related-work.md) for
+what may be claimed.
