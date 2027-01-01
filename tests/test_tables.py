@@ -9,7 +9,7 @@ from plans import answers, goal, random_relations
 from test_finiteness import DOWN, EDGES, GRAMMAR
 
 from logic.analysis.finiteness import Rule, Step
-from logic.engine import LimitExceeded, Search
+from logic.engine import LimitExceeded, Search, _Frame
 from logic.loader import load
 from logic.parser import parse_query
 from logic.printer import show
@@ -232,6 +232,37 @@ def test_a_table_that_gets_stuck_is_not_a_no(monkeypatch):
     for query in ("p a Y", "not (p a b)"):
         search = Search(database, (goal(query),))
         assert list(search) == [] and search.stuck
+
+
+def test_a_search_that_takes_over_a_stuck_one_is_stuck(monkeypatch, order):
+    """Filling ``p b`` takes over the search for ``p a``, which a wrong proof left stuck."""
+    program = "e a b\ne b a\ne a d\np X Y if e X Y\np X Y if p X Z, p Z W, p W Y"
+    database = load_text(program, prelude=False)
+    wrong = Rule((goal("a"), goal("Y")), (goal("not (e Z W)"),), (Step(0, "ends", (False, False)),))
+    finiteness = database.finiteness()
+    rules = finiteness.rules
+    monkeypatch.setattr(
+        finiteness,
+        "rules",
+        lambda key, pattern: (*rules(key, pattern), *([wrong] if key == ("p", 2) else [])),
+    )
+    taken = []
+    absorb = _Frame.absorb
+    monkeypatch.setattr(
+        _Frame, "absorb", lambda self, other: (taken.append(other.stuck), absorb(self, other))
+    )
+    search = Search(database, parse_query("p a Y, not (p b c)"), order=order, limit=5000)
+    assert list(search) == [] and search.stuck
+    assert any(taken)
+
+
+def test_taking_over_a_search_does_not_copy_its_record():
+    """One goal after another may take over all that was explored so far."""
+    new, old = _Frame([]), _Frame([])
+    new.explored, old.explored = {"n"}, {"a", "b", "c"}
+    record = old.explored
+    new.absorb(old)
+    assert new.explored is record and record == {"a", "b", "c", "n"}
 
 
 QUERIES = [
