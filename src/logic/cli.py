@@ -130,6 +130,11 @@ def main(argv=None, stdin=None, stdout=None):
     )
     arguments.add_argument("--limit", type=int, help="give up after this many resolutions")
     arguments.add_argument(
+        "--all-proofs",
+        action="store_true",
+        help="give an answer once for each proof, and follow cycles for ever",
+    )
+    arguments.add_argument(
         "--no-prelude", action="store_true", help="do not load the standard prelude"
     )
     arguments.add_argument("--trace", action="store_true", help="print each goal chosen, and why")
@@ -172,6 +177,7 @@ def _query(database, line, options, stdin, out):
             options.search,
             options.limit,
             _tracer(out) if options.trace else None,
+            options.all_proofs,
         )
         _answer_query(search, stdin, out)
     except (ParseError, EngineError, LimitExceeded) as error:

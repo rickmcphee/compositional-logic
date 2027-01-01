@@ -1,24 +1,34 @@
 % Graph queries.  Start with:  logic programs/graph/graph.clp
 
-% Is d reachable from a?  Depth-first search would circle the cycle for
-% ever, so search breadth-first.
+% Is d reachable from a?  Depth-first search could go round the cycle first,
+% so search breadth-first.
 %! --search breadth
 ?- reaches a d
 %= yes
 
-% Because of the cycle there are endlessly many routes, so answers repeat.
+% Everything reachable from a, which includes a itself.  There are endlessly
+% many routes round the cycle, but each answer is given once.
 %! --search breadth
 ?- reaches a = Y
 %= Y = b
 %= Y = c
 %= Y = a
 %= Y = d
+%= no
 
-% Left recursion still finds the first answers.
+% Left recursion finds the same answers, and finishes.
 ?- path a = Y
 %= Y = b
+%= Y = c
+%= Y = a
+%= Y = d
+%= no
 
-% But a false query never finishes.  Tabling will fix this.
-%! --limit 2000
+% No edge leaves d.
 ?- path d a
-%= gave up
+%= no
+
+% So `not` can tell that there is no path.
+?- not (path d a)
+%= yes
+%= no

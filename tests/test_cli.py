@@ -52,8 +52,13 @@ def test_syntax_error_then_carry_on(session):
     assert "line 1" in out and "yes" in out
 
 
-def test_limit(session):
-    _, out = session("loop.\n", "--limit", "100")
+def test_a_cycle_is_no(session):
+    _, out = session("loop.\n")
+    assert "no\n" in out
+
+
+def test_all_proofs_follows_a_cycle(session):
+    _, out = session("loop.\n", "--all-proofs", "--limit", "100")
     assert "gave up after 100 resolutions" in out
 
 
@@ -126,7 +131,7 @@ def test_show_calls_reports_never_and_what_was_depended_on(analysed):
 
 
 def test_show_calls_after_giving_up(analysed):
-    _, out = analysed("spin a.\n", "--show-calls", "--limit", "20")
+    _, out = analysed("spin a.\n", "--show-calls", "--all-proofs", "--limit", "20")
     assert out.index("gave up after 20 resolutions") < out.index("spin/1: never proved")
 
 

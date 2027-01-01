@@ -48,11 +48,12 @@ class TargetSearch(Search):
 
     A goal whose predicate is unbound waits, as it does in the source.  The
     engine cannot see that for itself, as every goal's predicate is ``holds``.
+    It finds every proof, so that a test can compare how often answers come.
     """
 
     def __init__(self, source, goals, limit=None):
         goals = [holds(goal) for goal in goals]
-        super().__init__(translate(source), goals, "fair", "breadth", limit)
+        super().__init__(translate(source), goals, "fair", "breadth", limit, all_proofs=True)
         self.arity = {}  # the fewest arguments a definition of each predicate takes
         for name, entries in source.predicates.items():
             taken = [len(spine(clause.head)[1]) for clause, _ in entries if clause.definition]

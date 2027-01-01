@@ -12,9 +12,10 @@ from logic.loader import load
 from logic.parser import parse_program, parse_query
 from logic.printer import show
 
-# Queries that do not finish within SOURCE_LIMIT resolutions.  Nothing is
-# checked about them here, and the paper says how many there are.
+# Queries that do not finish within SOURCE_LIMIT resolutions, when every proof is
+# looked for.  Nothing is checked about them here, and the paper says how many.
 OVER_LIMIT = {
+    ("graph", "not (path d a)"),
     ("graph", "path a = Y"),
     ("graph", "path d a"),
     ("graph", "reaches a = Y"),
@@ -92,7 +93,7 @@ def test_deep_negation_does_not_recurse():
 )
 def test_both_programs_answer_alike(program, query, expected):
     database, goals = load_text(program, prelude=True), parse_query(query)
-    assert outcome(Search(database, goals, "fair", "breadth", limit=1000)) == expected
+    assert outcome(Search(database, goals, "fair", "breadth", 1000, all_proofs=True)) == expected
     assert outcome(TargetSearch(database, goals, limit=100_000)) == expected
 
 
@@ -100,7 +101,10 @@ def test_both_programs_answer_alike(program, query, expected):
 def test_not_takes_one_goal_in_both_programs(query):
     database, goals = load_text("p a", prelude=True), parse_query(query)
     ends = []
-    for search in (Search(database, goals, "fair", "breadth", 1000), TargetSearch(database, goals)):
+    for search in (
+        Search(database, goals, "fair", "breadth", 1000, all_proofs=True),
+        TargetSearch(database, goals),
+    ):
         try:
             ends.append(outcome(search))
         except EngineError as error:
@@ -151,7 +155,9 @@ def test_programs_mean_the_same_as_their_translations(name, query):
     path = PROGRAMS / name / f"{name}.clp"
     database, goals = load([path] if path.exists() else []), parse_query(query)
     try:
-        expected = counted(Search(database, goals, "fair", "breadth", SOURCE_LIMIT))
+        expected = counted(
+            Search(database, goals, "fair", "breadth", SOURCE_LIMIT, all_proofs=True)
+        )
     except LimitExceeded:
         assert (name, query) in OVER_LIMIT, "too long to compare: shorten it, or list it"
         return

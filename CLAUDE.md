@@ -22,6 +22,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `src/logic/parser.py`, `printer.py`: source syntax in and out
 - `src/logic/sugar.py`: shorthand into plain terms and goals
 - `src/logic/engine.py`: resolution, goal selection, negation
+- `src/logic/repeats.py`: recognising a query met before
 - `src/logic/analysis/`: termination analysis for `--strategy prioritized`
 - `src/logic/loader.py`, `builtin.clp`, `prelude.clp`: the standard prelude and
   loading
@@ -38,6 +39,9 @@ Run all four checks before saying work is done. CI runs the same ones.
   terminates. When in doubt it does not.
 - A negated goal runs only when ground. A query that cannot proceed is "stuck",
   never "no".
+- A search drops a query it has already explored, up to renaming. Each `not` has
+  its own record. `--all-proofs` turns this off, and pinned counts from the
+  thesis use it.
 - Resolutions are counted per clause tried; `tests/test_thesis.py` pins counts.
 - When code and thesis disagree, say so; do not silently change what a program
   means.
