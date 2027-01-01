@@ -9,6 +9,11 @@
 %= P = [[a,b,c]]
 %= no
 
+% One word that just fills the line.
+?- paragraph 2 ["to"] = P
+%= P = [[[t,o]]]
+%= no
+
 % "to be" is five wide, so it fits on one line of six.
 ?- paragraph 6 ["to","be"] = P
 %= P = [[[t,o],[b,e]]]
