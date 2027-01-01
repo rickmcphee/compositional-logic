@@ -1,12 +1,19 @@
 """Goals proved to have finitely many subgoals and answers."""
 
+import random
+from collections import Counter
+
 import pytest
 from analysis_support import load_text
+from plans import NotFinite, answers, goal, random_relations
 
 from logic.analysis import callset
 from logic.analysis.finiteness import Step
 from logic.analysis.program import literal
+from logic.engine import LimitExceeded, Search
 from logic.parser import parse_query
+from logic.printer import show
+from logic.terms import substitute
 
 EDGES = "edge a b\nedge b c\nedge c a\nedge c d\n"
 POUR = """\
@@ -107,3 +114,48 @@ def test_running_out_of_budget_proves_nothing(monkeypatch):
     monkeypatch.undo()
     database.call_set().new_query()
     assert ask(database, "path a Y") is not None
+
+
+def test_the_evaluator_on_a_graph():
+    database = load_text(EDGES + "path == edge\npath == path . path", prelude=True)
+    assert answers(database, goal("path a Y")) == {f"path a {node}" for node in "abcd"}
+    assert answers(database, goal("path d Y")) == set()
+
+
+def test_the_evaluator_notices_endless_tables(monkeypatch):
+    monkeypatch.setattr("logic.analysis.finiteness._Graph.grows", lambda graph: False)
+    monkeypatch.setattr("logic.analysis.finiteness._Graph.gains", lambda graph, state: {})
+    database = load_text("grow X = s Y if grow X = Y\ngrow X = X", prelude=True)
+    with pytest.raises(NotFinite):
+        answers(database, goal("grow 0 Y"))
+
+
+def full_search(database, asked):
+    """The instances a search for every proof finds, or None if it does not end."""
+    search = Search(database, (asked,), limit=150, all_proofs=True)
+    try:
+        found = {show(substitute(asked, {goal("Y"): answer["Y"]})) for answer in search}
+    except LimitExceeded:
+        return None
+    return None if search.stuck else found
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_random_goals_called_finite_are(seed):
+    """Their tables end, with the answers a full search gives where it ends."""
+    rng = random.Random(seed)
+    met = Counter()
+    for _ in range(60):
+        program = random_relations(rng)
+        database = load_text(program, prelude=False)
+        for asked in (f"{name} {known} Y" for name in "pqr" for known in ("a", "(f b)", "(a,b)")):
+            database.call_set().new_query()
+            if ask(database, asked) is None:
+                met["refused"] += 1
+                continue
+            found = answers(database, goal(asked))
+            full = full_search(database, goal(asked))
+            assert full in (None, found), (program, asked)
+            met.update(accepted=1, answered=bool(found), endless=full is None)
+    assert met["refused"] > 75 and met["accepted"] > 75
+    assert met["answered"] > 25 and met["endless"] > 15
