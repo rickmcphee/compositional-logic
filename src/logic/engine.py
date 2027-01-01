@@ -26,7 +26,7 @@ thesis; ``all_proofs`` turns it off.
 from collections import deque
 from dataclasses import dataclass
 
-from .analysis import CallSet
+from .analysis import CallSet, Finiteness
 from .analysis.predicates import predicate_positions
 from .analysis.program import layout, literal
 from .repeats import Keys
@@ -74,6 +74,7 @@ class Database:
             names = tuple(v.name for v in variables((clause.head, *clause.body)))
             self.predicates.setdefault(name, []).append((clause, names))
         self._call_set = None
+        self._finiteness = None
         self._predicate_positions = None
         self._layouts = {}
 
@@ -94,6 +95,12 @@ class Database:
         if self._call_set is None:
             self._call_set = CallSet(self)
         return self._call_set
+
+    def finiteness(self):
+        """Which goals have finitely many subgoals and answers; likewise."""
+        if self._finiteness is None:
+            self._finiteness = Finiteness(self)
+        return self._finiteness
 
 
 def _rename(entry, number):
