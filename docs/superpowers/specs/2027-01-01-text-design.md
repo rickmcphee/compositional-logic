@@ -1,6 +1,6 @@
 # Text: design
 
-Status: proposed
+Status: approved
 
 ## Intent
 
