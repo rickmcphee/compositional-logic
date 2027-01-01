@@ -227,6 +227,7 @@ queries to try. The test suite checks every answer in the `.test` files.
 | `prelude` | a tour of the prelude (queries only) |
 | `ruby` | circuit descriptions in the Ruby language |
 | `lup` | longest up sequence, written as a specification |
+| `paragraph` | breaking words into lines, written as a specification |
 | `parser` | combinator parsing, forwards and backwards |
 | `sorting` | from a sorting specification to quicksort and merge sort |
 | `relations` | composing relations; "for all" through negation |
