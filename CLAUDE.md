@@ -73,6 +73,7 @@ Run all four checks before saying work is done. CI runs the same ones.
 - `R . S` runs S first, then R. `R $comp S` is R then S.
 - A symbol may head a clause in parentheses: `(R . S) A = C if ...`.
 - `[a,b]` is `a:b:nil` and `(a,b,c)` is `pair a (pair b c)`.
+- `"ab"` is `['a','b']`. The character `'a'` is a constant of its own, not `a`.
 - A clause starts in the first column; indented lines continue it. A final `.`
   is optional. Do not put two clauses on a line: `f == g. h a.` is a composition.
 - `prioritized` is the default strategy, and searches breadth first. Check a new prelude predicate under it,

@@ -158,11 +158,12 @@ The first reads: a child of my parent, and not me.
 | `(A,B,C)` | `(A,(B,C))`, which is not `((A,B),C)` |
 | `3` | `s (s (s z))` |
 | `"abc"` | `['a','b','c']` |
-| `'a'` | the character `a`, the same as the constant `a` |
+| `'a'` | the character `a`, which is not the constant `a` |
 
-Answers are printed with the same brackets. A character that is not a name
-prints in quotes, so `"a7"` prints as `[a,'7']`. A list with an unknown tail prints
-as `1:2:Y`, and a number with an unknown part as `Y+2`.
+Answers are printed with the same brackets. A list of
+characters prints as a string, except that `""` prints as `[]`, which is the same
+term. A list with an unknown tail prints as `1:2:Y`, and a number with an unknown
+part as `Y+2`.
 
 ### Negation
 

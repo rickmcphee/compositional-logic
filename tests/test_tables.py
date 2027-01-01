@@ -37,7 +37,7 @@ def test_double_recursion_ends(order):
 
 
 def test_a_left_recursive_grammar_ends(order):
-    assert ask(GRAMMAR, 'ex "n+n" Y', order) == ({"Y = ['+',n]", "Y = []"}, "no")
+    assert ask(GRAMMAR, 'ex "n+n" Y', order) == ({'Y = "+n"', "Y = []"}, "no")
     assert ask(GRAMMAR, 'ex "n+n" "n"', order) == (set(), "no")
 
 

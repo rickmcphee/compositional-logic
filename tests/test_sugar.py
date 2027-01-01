@@ -5,7 +5,7 @@ from test_prelude_meaning import canonical
 
 from logic.engine import Search
 from logic.loader import load
-from logic.parser import ParseError, parse_program, parse_query
+from logic.parser import ParseError, character, parse_program, parse_query
 from logic.printer import show
 from logic.terms import Const, Var, app, equal
 
@@ -101,6 +101,9 @@ def test_variables_are_the_ones_written():
         ("[]", "cannot head a clause"),
         ('"ab"', "cannot head a clause"),
         ('""', "cannot head a clause"),
+        ("'a' X", "cannot head a clause"),
+        ("'+' X Y = Z", "cannot head a clause"),
+        ("'a' == b", "cannot head a clause"),
         ("[a] if p", "cannot head a clause"),
         ("H:T if p H", "cannot head a clause"),
         ("p if not (q a) = b", "`not` has no output"),
@@ -205,8 +208,8 @@ def test_arithmetic_binds_tighter_than_application(written, meant):
     assert show(one(written)) == show(one(meant))
 
 
-def test_a_quoted_operator_is_a_name_and_not_arithmetic():
-    assert equal(one("'+' a b"), app(Const("+"), Const("a"), Const("b")))
+def test_a_quoted_operator_is_a_character_and_not_arithmetic():
+    assert equal(one("'+' a b"), app(character("+"), Const("a"), Const("b")))
 
 
 def test_generated_variables_start_again_in_each_clause():

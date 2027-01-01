@@ -54,6 +54,19 @@ def linked(items):
     return term
 
 
+def character(char):
+    """The constant for one character.
+
+    Its name includes the quotes, which no name in source can, so ``'a'`` is not
+    ``a`` and ``'z'`` is not zero.
+    """
+    return Const(f"'{char}'")
+
+
+def is_character(term):
+    return isinstance(term, Const) and term.name.startswith("'")
+
+
 def operator(token):
     """The predicate that ``$name`` stands for."""
     return Const(token[1:].strip())
@@ -64,6 +77,8 @@ def is_data_head(head, definition, output):
     predicate, args = spine(head)
     # Written as a number or a list, rather than by the name `z`, `cons` or `nil`.
     if predicate is ZERO or predicate is CONS or predicate is NIL:
+        return True
+    if is_character(predicate):
         return True
     if predicate.name == "cons":
         # ``cons`` is also a prelude relation, so ``cons L M`` may be a fact about it.
@@ -79,7 +94,7 @@ def check_head(line, head, definition, output):
         advice = f"name the predicate, as in `{MARKERS[predicate.name].name} (M,N)`"
         raise ParseError(line, f"arithmetic cannot head a clause; {advice}")
     if is_data_head(head, definition, output):
-        raise ParseError(line, "a number, a tuple or a list cannot head a clause")
+        raise ParseError(line, "a number, a character, a tuple or a list cannot head a clause")
     if output is not None and isinstance(head, Const):
         advice = "write `==` to define it, or give a fact about it without `=`"
         raise ParseError(line, f"a bare name cannot take `=`; {advice}")
@@ -185,10 +200,10 @@ class Builder(Transformer):
         return plus(int(token), ZERO)
 
     def string(self, token):
-        return linked([Const(char) for char in token[1:-1]])
+        return linked([character(char) for char in token[1:-1]])
 
     def char(self, token):
-        return Const(token[1])
+        return character(token[1])
 
     def pair(self, *parts):
         *firsts, term = parts

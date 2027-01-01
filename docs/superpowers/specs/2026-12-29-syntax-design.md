@@ -106,8 +106,8 @@ Tightest first.
   included. A trailing comma is an error.
 - Answers print complete lists in brackets and `nil` as `[]`. A list with an
   unknown tail still prints as `3:Y`.
-- A character that is not a valid name prints in quotes, so that answers read
-  back as the same term: `"a7"` prints as `[a,'7']`.
+- A list of characters prints as a string, and any other character prints in
+  quotes. The [text design](2027-01-01-text-design.md) replaces what this said.
 
 ## Tuples
 

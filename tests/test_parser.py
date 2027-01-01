@@ -165,15 +165,15 @@ def test_printing_style(written, printed):
 @pytest.mark.parametrize(
     "text, printed",
     [
-        ("ab", "[a,b]"),
-        ("A", "['A']"),
-        ("7", "['7']"),
-        (" ", "[' ']"),
-        ("+", "['+']"),
-        ("a,B 7%", "[a,',','B',' ','7','%']"),
-        ("'", "[''']"),
-        ("[", "['[']"),
-        ("_!", "['_','!']"),
+        ("ab", '"ab"'),
+        ("A", '"A"'),
+        ("7", '"7"'),
+        (" ", '" "'),
+        ("+", '"+"'),
+        ("a,B 7%", '"a,B 7%"'),
+        ("'", '"\'"'),
+        ("[", '"["'),
+        ("_!", '"_!"'),
         ("", "[]"),
     ],
 )
@@ -181,6 +181,43 @@ def test_characters_print_so_that_they_read_back(text, printed):
     term = argument(f'"{text}"')
     assert show(term) == printed
     assert equal(argument(printed), term)
+
+
+@pytest.mark.parametrize(
+    "left, right, same",
+    [
+        ("'a'", "a", False),
+        ("'z'", "0", False),
+        ("'+'", "'-'", False),
+        ('"ab"', "['a','b']", True),
+        ('"ab"', "[a,b]", False),
+        ('""', "[]", True),
+    ],
+)
+def test_a_character_is_only_itself(left, right, same):
+    assert equal(argument(left), argument(right)) is same
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '"jazz"',
+        "'a'",
+        "['a',X]",
+        "['a',a,0]",
+        "'a':'b':Y",
+        '["to","be"]',
+        "('a',\"b\")",
+        "f 'a' \"b\"",
+    ],
+)
+def test_text_prints_as_written(text):
+    assert show(argument(text)) == text
+
+
+def test_a_long_string_parses_and_prints():
+    text = '"' + "ab" * 25_000 + '"'
+    assert show(argument(text)) == text
 
 
 def test_a_quoted_character_can_be_applied():
