@@ -79,9 +79,12 @@ left-to-right evaluation of moded, first-order programs without negation. They
 name choosing tables automatically as future work.
 
 The existing analysis asks that every cycle of calls makes some argument
-smaller. The new one asks only that **no cycle makes an argument deeper**.
-There are finitely many terms of a given depth over the symbols of a program
-and query, so that bounds both calls and answers.
+smaller. The new one asks only that **no cycle makes an argument deeper**. Depth
+is how far arguments are nested, so both parts of a pair are equally deep. There
+are finitely many terms of a given depth over the symbols of a program and
+query, if each symbol takes a limited number of arguments. So this bounds both
+calls and answers. Data built by applying a variable, as in `X a`, could take ever
+more arguments, and counts as growing without limit.
 
 For a goal and the pattern of which arguments are ground:
 
@@ -95,22 +98,25 @@ For a goal and the pattern of which arguments are ground:
   its outputs can be any amount deeper than its inputs.
 - `not G` is allowed if `G` is ground and either known to end or in a lower
   component.
-- More may be ground at run time than the analysis knows. Every order the
-  engine could then take must pass, as in the termination test.
+- The order found for each clause is kept, with which arguments are ground at
+  each step. A table is filled in exactly that order, so no other order needs
+  checking. This replaces an earlier rule that every order the engine could take
+  must pass.
 
 It uses the same instances, components, budget and caps as the
 [termination analysis](2026-12-30-prioritized-resolution-design.md). Reaching a
 cap means "not proved", and the goal gets fair steps.
 
-What a throwaway prototype decided. It tried one order for each clause, not
-all of them:
+What a throwaway prototype decided:
 
 | Goal | Result |
 |---|---|
 | `path a = Y`, with `path` left-recursive or doubly recursive | table |
 | `edge+ a = Y`, `(edge \|\| ~edge)* a = Y`, `(edge . edge)+ a = Y` | table |
 | a left-recursive grammar on a known string | table |
-| moves between two water jugs, `jug* (0,0) = P` | table |
+| swapping a pair, `swap+ (1,2) = P` | table |
+| pouring between two water jugs, if each rule gives the jugs' limits before the sum | table |
+| the same with the sum first | refused: a sum can grow |
 | `succ* 0 = N`, `(pred \|\| succ)* 0 = N` | refused: an argument can grow |
 | `step* (2,3) = P`, moving units between two numbers | refused, though finite: only the total stays fixed |
 | `path X = Y` | refused: nothing is ground |
@@ -133,6 +139,7 @@ answer. So `path a (f X)` uses the table for `path a Y`.
   seeing an unfinished table.
 - Inside a search, a goal waiting on a table resumes for each answer the table
   has or later gets. The tables are finished when no work is left.
+- A goal inside a table that is known to end runs as it does outside one.
 - Each clause tried and each answer used counts as one resolution, so
   `--limit` still works.
 
