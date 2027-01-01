@@ -130,6 +130,21 @@ def test_show_calls_reports_never_and_what_was_depended_on(analysed):
     assert "join/3:" in out
 
 
+def test_show_calls_says_what_was_tabled(analysed):
+    _, out = analysed("spin a.\n", "--show-calls")
+    assert "spin/1: never proved; tabled when argument 1 is known\n" in out
+    _, out = analysed("join X Y [a], spin a.\n", "--show-calls")
+    assert "join/3: proved when argument 1 is known, or argument 3\n" in out
+
+
+def test_show_calls_says_when_something_without_arguments_is_tabled(tmp_path):
+    path = tmp_path / "w.clp"
+    path.write_text("loop if loop\n")
+    out = io.StringIO()
+    cli.main([str(path), "--no-prelude", "--show-calls"], io.StringIO("loop.\n"), out)
+    assert "loop/0: never proved; tabled\n" in out.getvalue()
+
+
 def test_show_calls_after_giving_up(analysed):
     _, out = analysed("spin a.\n", "--show-calls", "--all-proofs", "--limit", "20")
     assert out.index("gave up after 20 resolutions") < out.index("spin/1: never proved")
@@ -160,7 +175,18 @@ def test_trace_shows_which_goal_is_taken_and_why(analysed):
     _, out = analysed("spin a, join X nil [a].\n.\n", "--trace", "--limit", "20")
     assert "goals: spin a, join X [] [a]\n" in out
     assert "take: join X [] [a]  (proved to terminate)\n" in out
-    assert "take: spin a  (fair step)\n" in out
+    assert "take: spin a  (from its table)\n" in out
+    _, out = analysed("spin A.\n", "--trace", "--limit", "20")
+    assert "take: spin A  (fair step)\n" in out
+
+
+def test_trace_tells_a_last_goal_from_one_with_a_table(tmp_path):
+    path = tmp_path / "w.clp"
+    path.write_text("e a b\np X Y if e X Z, p Z Y\np X Y if p X Z, e Z Y\np X X\n")
+    out = io.StringIO()
+    cli.main([str(path), "--no-prelude", "--trace"], io.StringIO("p a b.\n"), out)
+    assert "    take: p b b  (last goal, in the same table)\n" in out.getvalue()
+    assert "    take: p a b  (from its table)\n" not in out.getvalue()
 
 
 def test_trace_indents_the_inside_of_a_negation(analysed):

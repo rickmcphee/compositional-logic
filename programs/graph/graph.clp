@@ -1,5 +1,5 @@
-% Paths in a graph with a cycle.  A search drops a query it has met before, so
-% going round the cycle ends.
+% Paths in a graph with a cycle.  By default each of these is solved through a
+% table, so going round the cycle ends.
 
 edge a b
 edge b c
@@ -14,3 +14,8 @@ reaches == edge+
 % answers but never finishes, as each call to `path` leaves one more `edge` to do.
 path == edge
 path == edge . path
+
+% The most direct way to say it: a path is an edge, or two paths.  Only a table
+% ends this, as each call to `joins` makes two more.
+joins == edge
+joins == joins . joins

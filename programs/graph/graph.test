@@ -32,3 +32,18 @@
 ?- not (path d a)
 %= yes
 %= no
+
+% A path as an edge or two paths: everything reachable from a once more.  Only
+% `prioritized` uses the table that ends this.
+%! --strategy prioritized
+?- joins a = Y
+%= Y = b
+%= Y = c
+%= Y = a
+%= Y = d
+%= no
+
+% Nothing leaves d, by this definition too.
+%! --strategy prioritized
+?- joins d a
+%= no

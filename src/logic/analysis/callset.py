@@ -198,7 +198,7 @@ class CallSet:
             found[key] = []
         # shapes hold None, which does not sort against them
         ordered = sorted(found, key=lambda key: (key[0], key[1], repr(key[2:])))
-        return {key: _least(found[key]) for key in ordered}
+        return {key: least(found[key]) for key in ordered}
 
     def _proved(self, key):
         """What either analysis proves, over the arguments and their parts."""
@@ -210,12 +210,13 @@ class CallSet:
         return {*self.parts.proven.get(key, ()), *lifted}
 
 
-def _least(patterns):
-    least = []
+def least(patterns):
+    """Those of the patterns that ask for no more than another does."""
+    kept = []
     for pattern in sorted(patterns, key=lambda p: (sum(p), [not ground for ground in p])):
-        if not any(_covers(smaller, pattern) for smaller in least):
-            least.append(pattern)
-    return least
+        if not any(_covers(smaller, pattern) for smaller in kept):
+            kept.append(pattern)
+    return kept
 
 
 def _covers(general, pattern):
