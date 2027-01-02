@@ -7,4 +7,4 @@
 shorter == ~length . leq . length
 longer == ~shorter
 
-lupseq == minimum longer (ordered . subseq)
+lup == minimum longer (ordered . subseq)

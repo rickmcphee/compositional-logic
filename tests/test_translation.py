@@ -24,9 +24,9 @@ OVER_LIMIT = {
     ("graph", "reaches a d"),
     ("jugs", "reaches (0,0) (2,2)"),
     ("jugs", "reaches (0,0) = (2,Y)"),
-    ("lup", "lupseq [1,2,3] = S"),
-    ("lup", "lupseq [2,1,3] = S"),
-    ("lup", "lupseq [4,5,2,3,5,6,2,7] = S"),
+    ("lup", "lup [1,2,3] = S"),
+    ("lup", "lup [2,1,3] = S"),
+    ("lup", "lup [4,5,2,3,5,6,2,7] = S"),
     ("paragraph", 'paragraph 6 ["aaa","bb","cc","ddddd"] = P'),
     ("paragraph", 'paragraph 6 ["aaa","bb","cc","ddddd"] = [["aaa","bb"],["cc"],["ddddd"]]'),
     ("paragraph", 'paragraph 6 ["to","be"] = P'),
@@ -43,10 +43,8 @@ OVER_LIMIT = {
     ("prelude", "succ+ 1 3"),
     ("ruby", "rev [1,2,3] = Y"),
     ("ruby", "rubysort [2,3,1] = B"),
-    ("sorting", "msort [4,2,5,1,3] = Y"),
     ("sorting", "qsort X = [1,2,3]"),
     ("sorting", "qsort [4,2,5,1,3] = Y"),
-    ("trees", "frontier T = [1,2,3]"),
 }
 SOURCE_LIMIT = 1000
 TARGET_LIMIT = 300_000  # each goal tries every clause, as they share a predicate

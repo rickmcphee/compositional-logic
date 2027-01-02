@@ -21,7 +21,7 @@ logic programs/lup/lup.clp
 ```
 
 ```
-# :- lupseq [2,1,3] = S
+# :- lup [2,1,3] = S
 S = [1,3] ?
 ```
 
@@ -144,7 +144,7 @@ From [`relations.clp`](programs/relations/relations.clp) and
 
 ```
 sibling == parent . ~parent && distinct
-lupseq == minimum longer (ordered . subseq)
+lup == minimum longer (ordered . subseq)
 ```
 
 The first reads: a child of my parent, and not me.
@@ -231,10 +231,9 @@ queries to try. The test suite checks every answer in the `.test` files.
 | `lup` | longest up sequence, written as a specification |
 | `paragraph` | breaking words into lines, written as a specification |
 | `parser` | combinator parsing, forwards and backwards |
-| `sorting` | from a sorting specification to quicksort and merge sort |
+| `sorting` | from a sorting specification to insertion sort and quicksort |
 | `relations` | composing relations; "for all" through negation |
-| `cata` | one fold for every datatype |
-| `trees` | tree frontiers, forwards and backwards |
+| `cata` | one fold for every datatype, including tree frontiers, forwards and backwards |
 | `graph` | cycles and left recursion |
 | `jugs` | a puzzle with water jugs, as a closure |
 

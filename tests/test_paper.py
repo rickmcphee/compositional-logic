@@ -50,7 +50,7 @@ EXAMPLES = [
     # cat and bob are both children of ann, and nobody else is
     ("relations", "sibling bob = Y", [{"Y": "cat"}]),
     # the longest subsequences in order have one element, and there are two
-    ("lup", "lupseq [2,1] = S", [{"S": "[1]"}, {"S": "[2]"}]),
+    ("lup", "lup [2,1] = S", [{"S": "[1]"}, {"S": "[2]"}]),
     (NO_VALUE, "not (leq 1 (2-3))", NO),
     (NO_VALUE, "not bad", YES),
     (NO_VALUE, "not (leq 1 (1/0))", NO),
